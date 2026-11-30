@@ -82,7 +82,7 @@ order and with the same arguments. The lifecycle check, the template drift check
 and the end-to-end suite run outside it:
 
 ```bash
-cd .docker && docker compose up -d      # CiviCRM on http://localhost:8100 (admin/admin)
+cd .docker && docker compose up -d      # CiviCRM on http://keyring.localhost (admin/admin)
 
 ckx=/path/to/civikitchen/scaffold/ckx
 $ckx ck ci --extra-phpunit-config phpunit-unit.xml.dist   # what CI runs in the container
@@ -96,7 +96,7 @@ The end-to-end suite runs against the dev stack and is not part of CI.
 `ckfmt` without `--check` writes the formatting the gate asks for; re-run the
 linters afterwards, because it moves code.
 
-maildev is on http://localhost:1180, phpMyAdmin on http://localhost:8101. The
+maildev is on http://mail.keyring.localhost, phpMyAdmin on http://pma.keyring.localhost. The
 compose project is named `keyring`; `docker compose down -v && up -d` re-runs
 provisioning from scratch, which is what a schema change needs.
 
