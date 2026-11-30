@@ -33,7 +33,6 @@ parameters:
 			# phpstan-tests.neon.dist analyses the suite in a second pass
 			- tests (?)
 		analyseAndScan:
-			- phpstanBootstrap.php
 			- vendor (?)
 			- node_modules (?)
 			- build (?)
@@ -45,7 +44,8 @@ parameters:
 	scanDirectories:
 		- /var/www/html/core/ext/authx/Civi
 	bootstrapFiles:
-		- phpstanBootstrap.php
+		# Core, its ext packages and the info.xml <requires>, shipped in the image.
+		- /opt/civikitchen/toolbelt/phpstan-config/bootstrap.php
 	civikitchen:
 		# ck.sql.unknownTable checks `civicrm_`-prefixed table names in raw SQL
 		# against core's schema plus this repo's own (schema/, xml/schema/,
