@@ -29,3 +29,6 @@ Thumbs.db
 
 # Measurement instrumentation output pulled out of the container.
 /tests/e2e/measure/out/
+
+# Local CiviKitchen A/B comparison reports.
+/ck-ab-*/

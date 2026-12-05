@@ -62,6 +62,16 @@ final class ProfileDomainHeadlessTest extends TestCase implements HeadlessInterf
     parent::tearDown();
   }
 
+  public function testNewDomainHasOneEmptyProfile(): void {
+    $profiles = KeyringProfile::get(FALSE)
+      ->addSelect('permissions')
+      ->addWhere('domain_id', '=', $this->otherDomain)
+      ->addWhere('name', '=', 'empty');
+    self::assertSame([], $profiles->execute()->single()['permissions']);
+    DomainProfiles::seed($this->otherDomain);
+    self::assertSame([], $profiles->execute()->single()['permissions']);
+  }
+
   public function testDomainScopesProfileAndTokenReadsAndAuthentication(): void {
     $token = KeyringToken::create(TRUE)
       ->setProfileId($this->profileId)

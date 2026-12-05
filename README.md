@@ -12,6 +12,8 @@ Each token can expire or be revoked independently. Requests run as the contact w
 
 ## Install and try a token
 
+Upgrading from v0.1.0-alpha.4 or earlier requires a fresh Keyring installation and reissuing the tokens. Uninstalling the old version deletes its token records and denial history.
+
 1. Download the archive from the [releases page](https://github.com/civico-de/keyring/releases),
    unpack it into your extensions directory and enable `keyring`. It requires
    authx, FormBuilder and SearchKit, which ship with CiviCRM.
@@ -80,32 +82,36 @@ bearing. Re-check the escaping by hand when touching `ang/keyringTokens/`.
 
 ## Development
 
-`ck ci` runs every in-container gate of the shared CI workflow, in the same
-order and with the same arguments. The lifecycle check, the template drift check
-and the end-to-end suite run outside it:
+From the Keyring checkout, run the headless tests on two CiviCRM versions with
+Docker and the published CiviKitchen CLI image:
 
 ```bash
-cd .docker && docker compose up -d      # CiviCRM on http://keyring.localhost (admin/admin)
-
-ckx=/path/to/civikitchen/scaffold/ckx
-$ckx ck ci --extra-phpunit-config phpunit-unit.xml.dist   # what CI runs in the container
-$ckx cklifecycle                                          # install/disable/enable/uninstall
-/path/to/civikitchen/scaffold/ckinit.php --check .        # template drift
-bash tests/e2e/measure/run.sh                             # end-to-end, local only
+docker run --rm --init \
+  -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD" -w "$PWD" \
+  -e HOME=/tmp -e CK_USER="$(id -u):$(id -g)" \
+  ghcr.io/civico-de/civikitchen-cli:v1 ab standalone-6.17 standalone \
+  --mount "$PWD:/var/www/html/ext/keyring:ro" -- \
+  sh -ec 'cd /var/www/html/ext/keyring && CIVICRM_UF=UnitTests phpunit --log-junit /tmp/ck-ab.xml'
 ```
 
-The end-to-end suite runs against the dev stack and is not part of CI.
+`ck ab` starts two temporary stacks, compares the JUnit results and removes the
+stacks. Check the failures on **both** sides: the comparison can exit successfully
+when the same test fails on both versions. The reports stay in `ck-ab-standalone-6-17-vs-standalone/`.
 
-`ckfmt` without `--check` writes the formatting the gate asks for; re-run the
-linters afterwards, because it moves code.
+To inspect both sites in a browser, add `--expose --keep` before the command
+separator (`--`). The CLI prints both local URLs. To remove the test stacks, run
+`docker compose -f A.compose.json down -v` and `docker compose -f B.compose.json down -v` from the report directory.
 
-maildev is on http://mail.keyring.localhost, phpMyAdmin on http://pma.keyring.localhost. The
-compose project is named `keyring`; `docker compose down -v && up -d` re-runs
-provisioning from scratch, which is what a schema change needs.
+For the regular checks on one version, use Keyring’s CI Compose file:
 
-`.docker/fetch-ext.sh` clones the Outlook 365 add-in and its dependencies into
-`~/.cache/keyring-ext/` for source reading — outside the repository, and
-deliberately **not** mounted into the stack. See `docs/measurements.md`.
+```bash
+docker compose -f .docker/docker-compose.ci.yml up -d --wait
+docker compose -f .docker/docker-compose.ci.yml exec -u www-data -w /var/www/html/ext/keyring app \
+  ck ci --extra-phpunit-config phpunit-unit.xml.dist
+docker compose -f .docker/docker-compose.ci.yml down -v
+```
+
+CI also runs lifecycle checks, template drift checks and the [end-to-end suite](tests/e2e/measure/run.sh).
 
 ## License
 

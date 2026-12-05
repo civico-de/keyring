@@ -13,73 +13,37 @@ use PHPUnit\Framework\TestCase;
  */
 final class ScopeProfilesTest extends TestCase {
 
-  public function testEmptySettingYieldsNoProfiles(): void {
-    self::assertSame([], ScopeProfiles::parse(''));
-    self::assertSame([], ScopeProfiles::parse('   '));
+  public function testProfileNameIsTrimmed(): void {
+    self::assertSame('lookup', ScopeProfiles::name(' lookup '));
   }
 
-  public function testProfilesAreParsedFromJson(): void {
-    $profiles = ScopeProfiles::parse('{"empty": [], "addin": ["access CiviCRM"]}');
-    self::assertSame(['empty' => [], 'addin' => ['access CiviCRM']], $profiles);
-  }
-
-  public function testMalformedJsonIsAnErrorNotAnEmptyList(): void {
-    $this->expectException(KeyringException::class);
-    ScopeProfiles::parse('{ not json');
-  }
-
-  public function testProfileWithNonListValueIsAnError(): void {
-    $this->expectException(KeyringException::class);
-    ScopeProfiles::parse('{"addin": "access CiviCRM"}');
-  }
-
-  public function testProfileWithNonStringPermissionIsAnError(): void {
-    $this->expectExceptionMessageMatches('/non-empty permission names/');
-    ScopeProfiles::parse('{"addin": [17]}');
-  }
-
-  public function testProfileWithAnEmptyPermissionIsAnError(): void {
-    $this->expectExceptionMessageMatches('/non-empty permission names/');
-    ScopeProfiles::parse('{"addin": ["access CiviCRM", "  "]}');
-  }
-
-  public function testRepeatedPermissionsAreNormalisedAway(): void {
-    $profiles = ScopeProfiles::parse(
-      '{"addin": ["access CiviCRM", " access CiviCRM ", "access AJAX API"]}',
-    );
-    self::assertSame(['access CiviCRM', 'access AJAX API'], $profiles['addin']);
-  }
-
-  public function testAProfileNameIsTrimmed(): void {
-    self::assertSame(['addin' => []], ScopeProfiles::parse('{" addin ": []}'));
-  }
-
-  public function testAProfileNameLongerThanTheColumnIsAnError(): void {
-    $long = str_repeat('n', ScopeProfiles::MAX_NAME_LENGTH + 1);
-    $this->expectExceptionMessageMatches('/longer than 64 characters/');
-    ScopeProfiles::parse(json_encode([$long => []], JSON_THROW_ON_ERROR));
-  }
-
-  public function testAProfileNameOfExactlyTheColumnLengthIsAccepted(): void {
+  public function testNameFitsTheColumn(): void {
     $name = str_repeat('n', ScopeProfiles::MAX_NAME_LENGTH);
-    $profiles = ScopeProfiles::parse(json_encode([$name => []], JSON_THROW_ON_ERROR));
-    self::assertSame([$name], array_keys($profiles));
+    self::assertSame($name, ScopeProfiles::name($name));
+    $this->expectException(KeyringException::class);
+    ScopeProfiles::name($name . 'n');
   }
 
-  public function testProfileWithAnEmptyNameIsAnError(): void {
+  public function testBlankNameIsRejected(): void {
     $this->expectException(KeyringException::class);
-    ScopeProfiles::parse('{"": []}');
+    ScopeProfiles::name('   ');
   }
 
-  public function testProfileWithABlankNameIsAnError(): void {
-    $this->expectException(KeyringException::class);
-    ScopeProfiles::parse('{"   ": []}');
+  public function testPermissionsAreTrimmedAndDeduplicated(): void {
+    self::assertSame(
+      ['view all contacts'],
+      ScopeProfiles::explicitPermissions([' view all contacts ', 'view all contacts']),
+    );
   }
 
-  public function testProfilePermissionListValidatesNamesAtWriteTime(): void {
-    self::assertSame(['view all contacts'], ScopeProfiles::permissions('lookup', [' view all contacts ']));
+  public function testPermissionNamesMustBeStrings(): void {
     $this->expectException(KeyringException::class);
-    ScopeProfiles::permissions('lookup', [NULL]);
+    ScopeProfiles::explicitPermissions([NULL]);
+  }
+
+  public function testPermissionNamesCannotBeBlank(): void {
+    $this->expectException(KeyringException::class);
+    ScopeProfiles::explicitPermissions(['  ']);
   }
 
 }

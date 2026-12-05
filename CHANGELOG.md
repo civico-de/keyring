@@ -4,9 +4,9 @@
 
 ### Changed
 
-- New tokens default to Enforce. Use Report only on test sites to identify the permissions checked by a specific integration action. New report tokens and tokens switched to report expire within 24 hours. Existing tokens retain their mode and expiry during upgrade.
+- New tokens default to Enforce. Use Report only on test sites to identify the permissions checked by a specific integration action. New report tokens and tokens switched to report expire within 24 hours.
 
-- Tokens reference centrally managed permission profiles. Profile edits apply on the next authenticated request. Administrators can also assign individual permissions. API callers supply either `profileId` or an administrator-selected `permissions` list.
+- This version requires a fresh installation when moving from the legacy alpha token schema. Tokens reference centrally managed permission profiles. Profile edits apply on the next authenticated request. Administrators can also assign individual permissions. API callers supply either `profileId` or an administrator-selected `permissions` list.
 
 - Manage personal tokens from My Account. Administrators can manage another user’s tokens from the User Accounts row actions. The contact tab defaults to off in Standalone and on in CMS integrations.
 

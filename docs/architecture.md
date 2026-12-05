@@ -278,8 +278,7 @@ the service.
 
 Each domain has named `KeyringProfile` records. A token either references a profile by ID or has an administrator-selected permission list. Authentication reads the active source and keeps them in
 the request context for the duration of the request. The foreign key restricts
-deletion while any token references the profile. See [Profile migration](profile-migration.md)
-for the mapping from legacy token snapshots.
+deletion while any token references the profile.
 
 ## Account screens
 

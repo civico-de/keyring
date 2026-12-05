@@ -3,7 +3,7 @@
 Everything here is a supported path through the UI or APIv4. Nothing needs
 database access.
 
-For an existing installation, see [Upgrading to referenced permission profiles](profile-migration.md).
+Install this version on a fresh Keyring schema. Tokens from alpha versions that stored permission lists in `scope` must be reissued.
 
 ## What the client must send
 
