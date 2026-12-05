@@ -24,7 +24,7 @@
           source: "profile",
           profileId: null,
           permissions: [],
-          mode: "report",
+          mode: "enforce",
           expiresAt: "",
         };
       }
@@ -84,6 +84,7 @@
             "permissions",
             "mode:label",
             "expires_at",
+            "report_deadline",
             "last_used_at",
             "revoked_at",
             "state",
@@ -122,8 +123,19 @@
         return token["state:label"];
       };
 
-      // expires_at is a date stored as that day's 23:59:59; show the day.
+      const deadlineFormat = new Intl.DateTimeFormat(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit",
+        timeZoneName: "short",
+      });
       this.expiryDate = function (token) {
+        if (token.report_deadline !== null && token.report_deadline !== undefined) {
+          return deadlineFormat.format(new Date(Number(token.report_deadline) * 1000));
+        }
         return token.expires_at ? token.expires_at.substring(0, 10) : "";
       };
 

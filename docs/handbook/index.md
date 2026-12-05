@@ -10,7 +10,7 @@ routes:
 
 **Each CiviCRM API token can use a shared permission profile. Administrators can also choose permissions for a single token.** Tokens sharing a profile use its current permissions on every new request. A direct selection belongs only to its token. For example, the same contact can issue a token for a lookup tool that reads contacts and another for an integration that also edits them.
 
-In **Enforce** mode, a token can use a permission only if its scope includes it and its contact holds it. **Report only** keeps the contact’s permissions and logs permission checks outside the scope.
+**Enforce** is the default for new tokens. Use it in production to limit each token to permissions in its scope that its contact holds. Use **Report only** on a test site to find which permissions an integration checks during a specific task. During that test the token has its contact’s full permissions and expires within 24 hours.
 
 ![keyring: tokens for an add-in, a script or an integration call the API as their contact](images/cover.png)
 
@@ -46,7 +46,7 @@ Under **Administer → Keyring → Settings**, use **Show API tokens on contact 
 1. Open **My Account → API tokens**. To manage another user’s tokens, open **User Accounts** and choose **API tokens** in that user’s actions. This requires **administer keyring tokens**.
 2. Click **Issue a token**.
 3. Enter a label that names the client, for example "Outlook laptop".
-4. Select a **Permission profile**. With **administer keyring tokens**, choose **Permission source → Individual permissions** to select rights for this token. Select **Enforce** to apply its permission limits. **Report only** keeps the contact’s full permissions and logs what the profile would deny. See [Scopes](scopes.md).
+4. Select a **Permission profile**. With **administer keyring tokens**, choose **Permission source → Individual permissions** to select rights for this token. Keep **Enforce** for production. To find the permissions the client needs, follow [Finding the right scope](scopes.md#finding-the-right-scope).
 5. Optionally enter an expiry date.
 6. Click **Create token**.
 
@@ -74,9 +74,9 @@ The **API tokens** page and the list under **Administer → keyring → Tokens**
 | Expired | The expiry date has passed. |
 | Revoked | The token was revoked. It never works again. |
 
-![Active token with individual permissions and revoked token using the “Contact lookup” profile](images/account-tokens.png)
+![Active production token with individual permissions, diagnostic token with its expiry time and revoked token using a shared profile](images/account-tokens.png)
 
-An expiry date is a day, not a time: a token that expires on 31 December works until the end of that day. A date in the past is refused. Leave the field empty for a token that does not expire; its expiry then shows "never".
+An expiry date applies at the end of the selected day in the site timezone. For **Enforce**, leave the field empty if the token should run without an expiry date. A new **Report only** token expires 24 hours after issue, even with the field empty. If the selected day ends sooner, the token expires then.
 
 **Last used** shows when the token last logged in, updated at most once an hour. A token that was never used shows "never". Use it to find tokens nobody needs any more.
 

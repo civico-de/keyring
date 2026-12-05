@@ -57,7 +57,7 @@ final class Create extends AbstractAction {
    *
    * @var string
    */
-  protected string $mode = 'report';
+  protected string $mode = 'enforce';
 
   /**
    * The last day the token is valid, as `YYYY-MM-DD`. Stored as the end of
@@ -96,6 +96,13 @@ final class Create extends AbstractAction {
         ->single(),
     );
 
+    $expiry = Value::row(
+      \Civi\Api4\KeyringToken::get(FALSE)
+        ->addSelect('report_deadline', 'expires_at', 'state')
+        ->addWhere('id', '=', $created['id'])
+        ->execute()
+        ->single(),
+    );
     $result[] = [
       'id' => Value::int($created['id'] ?? NULL),
       'contact_id' => $contactId,
@@ -103,8 +110,7 @@ final class Create extends AbstractAction {
       'token_prefix' => TokenService::displayPrefix($plaintext),
       'profile_id' => $this->profileId,
       'mode' => $this->mode,
-      'expires_at' => $expiresAt,
-      'state' => Expiry::state($expiresAt, NULL, \CRM_Utils_Time::time()),
+      ...$expiry,
       // Shown once. There is no way to read it back: only the digest is kept.
       'token' => $plaintext,
     ];

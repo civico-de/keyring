@@ -11,7 +11,7 @@ routes:
 
 A token’s scope lists its CiviCRM permissions. In **Enforce** mode, each permission must be in the scope and held by the contact. In **Report only** mode, the contact’s permissions apply and Keyring logs checks outside the scope.
 
-A permission missing from a scope does not cause an error message. A search simply finds nothing, and a screen stays empty. A guessed scope therefore produces results that look plausible and are wrong. keyring has a report mode so that you can measure the scope instead.
+A missing permission can leave a search result empty. Exercise each integration action with known test records so you can check which records should be returned.
 
 ## Permission profiles
 
@@ -37,15 +37,17 @@ CiviCRM evaluates record access as the account that owns the token. If a contact
 
 | Mode | Effect |
 |---|---|
-| Enforce | The token can use only the permissions in its scope. |
-| Report only | The token can use everything its contact may do. Every permission outside its scope is recorded as a denial instead of being refused. |
+| Enforce (default) | Use in production. The scope limits the permissions the token can use. |
+| Report only | Use on a test site to discover permission checks. The account retains its full access and Keyring logs checks outside the scope. |
 
 ## Finding the right scope
 
-1. Issue a token in report mode with the smallest profile you think is enough.
-2. Let the client work for a representative period: a week for a mail add-in, a full cycle for a job that runs monthly.
-3. Open **Administer → keyring → Denials**. Each row is one token, one permission and one address, with the number of times it was asked. A permission asked a few times from a single address is as real as one asked thousands of times.
-4. Add the permissions you need to the profile.
-5. Issue a new token with this profile in enforce mode and revoke the report-mode token.
+1. On a test site, issue a **Report only** token for an account with the same permissions as the production integration. Start with a small scope. The token expires within 24 hours. Switching it back to **Enforce** preserves that deadline.
+2. Run one action, such as looking up a known contact with an add-in. Test writes using disposable records because the token can make real changes.
+3. Open **Administer → Keyring → Denials**. Find the token and request path for the action. Each entry identifies a permission that CiviCRM checked outside the scope.
+4. Add the permissions the action needs and verify the expected result with an **Enforce** token. Repeat for each action the integration will use.
+5. Revoke the diagnostic token when the test ends. Issue an **Enforce** token with the verified scope for production.
+
+![Report-only token form showing the test-site guidance and 24-hour limit](images/report-only.png)
 
 FormBuilder pages are additionally protected by a permission named `@afform:` followed by the form name. It appears in the denial list like any other permission. Add it to the profile exactly as shown.

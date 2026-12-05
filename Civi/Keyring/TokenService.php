@@ -74,7 +74,7 @@ final class TokenService {
   /**
    * The token row for a plaintext credential, or NULL.
    *
-   * @return array{id: int, contact_id: int, scope: list<string>, mode: string, expires_at: ?string, last_used_at: ?string, revoked_at: ?string}|null
+   * @return array{id: int, contact_id: int, scope: list<string>, mode: string, expires_at: ?string, report_deadline: ?int, last_used_at: ?string, revoked_at: ?string}|null
    */
   public static function lookup(string $plaintext): ?array {
     // This runs before authentication, on every request. APIv4 would boot its
@@ -83,7 +83,7 @@ final class TokenService {
     // ckconform-ignore raw-sql -- pre-authentication: APIv4 here is circular
     $dao = \CRM_Core_DAO::executeQuery(
       'SELECT t.id, t.contact_id, CASE WHEN t.profile_id IS NULL THEN t.permissions ELSE p.permissions END AS scope,
-              t.mode, t.expires_at, t.last_used_at, t.revoked_at
+              t.mode, t.expires_at, t.report_deadline, t.last_used_at, t.revoked_at
          FROM civicrm_keyring_token t
          LEFT JOIN civicrm_keyring_profile p ON p.id = t.profile_id AND p.domain_id = t.domain_id
         WHERE t.token_hash = %1 AND t.domain_id = %2
@@ -102,6 +102,9 @@ final class TokenService {
       'scope' => self::decodeScope($row['scope'] ?? NULL),
       'mode' => Value::str($row['mode'] ?? NULL),
       'expires_at' => Value::strOrNull($row['expires_at'] ?? NULL),
+      'report_deadline' => isset($row['report_deadline']) && $row['report_deadline'] !== ''
+        ? Value::int($row['report_deadline'])
+        : NULL,
       'last_used_at' => Value::strOrNull($row['last_used_at'] ?? NULL),
       'revoked_at' => Value::strOrNull($row['revoked_at'] ?? NULL),
     ];

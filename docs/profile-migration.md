@@ -23,3 +23,9 @@ Installations already using referenced profiles keep their assignments. The upgr
 Open **Administer → Keyring → Permission profiles** to review the imported profiles. To consolidate profiles, compare their permissions and reassign individual tokens under **Administer → Keyring → Tokens**. A profile can be deleted once every token referencing it, including expired and revoked tokens, has been reassigned.
 
 For the packaged token list, the upgrade updates the selected profile field and its display column while preserving local labels and layout. If you also used `scope_profile` in custom SearchKit filters, sorting, rewrites or separate saved searches, change those references to `profile_id.name`.
+
+## Default mode for new tokens
+
+Set the database default for new tokens to `enforce` when upgrading. Existing tokens keep their stored mode and expiry. New report tokens and tokens subsequently switched to report expire within 24 hours. The first diagnostic deadline remains attached to that token across later mode changes. Review existing report tokens and revoke any whose diagnostics are complete. After upgrading, issue a token without specifying a mode and confirm that it uses **Enforce**.
+
+The existing `expires_at` field shows the effective expiry time in both the packaged token list and customized SearchKit displays.

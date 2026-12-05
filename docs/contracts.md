@@ -43,12 +43,12 @@ run. Keep all three in step with the code.
 - **Revocation and expiry are enforced at authentication**, not at permission
   time — one check per request, and a revoked token fails exactly like an
   unknown one.
-- **`expires_at` is a date.** Input `YYYY-MM-DD`, stored as that day's
-  `23:59:59` in the site timezone, on `create` and on `update` alike. The DAO
-  rewrites dates to `YmdHis` before `hook_civicrm_pre`, so the update path can
-  only accept `00:00:00` or `23:59:59` and refuse any other time of day. `KeyringToken.state` (`active`/`expired`/
-  `revoked`) is computed in SQL by a SpecProvider's `sql_renderer` against
-  `CRM_Utils_Time`; nothing derives it in JavaScript.
+- **The expiry input is a date.** A user-selected `YYYY-MM-DD` expires at
+  the end of the selected day in the site timezone. For a new diagnostic
+  token the server caps this at 24 hours. `expires_at` displays the effective
+  local timestamp. For capped credentials, `report_deadline` identifies the
+  exact instant in Unix seconds, including across daylight-saving changes.
+  The API computes `KeyringToken.state` on the server.
 - **Nothing is ever deleted.** `delete` is always-denied on both entities, so
   SearchKit offers no Delete task and the denial history survives. A contact
   deletion still cascades, which is intended.

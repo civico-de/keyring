@@ -63,17 +63,22 @@
     </div>
     <div class="form-group" ng-if="!$ctrl.editing">
       <label for="keyring-mode">{{:: $ctrl.ts('Mode') }}</label>
-      <select id="keyring-mode" class="form-control" ng-model="$ctrl.form.mode">
-        <option value="report">{{:: $ctrl.ts('Report only - deny nothing, record what the scope would refuse') }}</option>
-        <option value="enforce">{{:: $ctrl.ts('Enforce - refuse anything outside the scope') }}</option>
+      <select id="keyring-mode" class="form-control" ng-model="$ctrl.form.mode" aria-describedby="keyring-mode-help">
+        <option value="enforce">{{:: $ctrl.ts('Enforce') }}</option>
+        <option value="report">{{:: $ctrl.ts('Report only (diagnostic)') }}</option>
       </select>
+      <p id="keyring-mode-help" class="description" aria-live="polite">
+        <span ng-if="$ctrl.form.mode === 'enforce'">{{:: $ctrl.ts('Use Enforce in production. The token can use only the selected permissions that its account holds.') }}</span>
+        <span ng-if="$ctrl.form.mode === 'report'">{{:: $ctrl.ts('On a test site, run the actions you want to check. The token uses the account’s full permissions. Keyring logs which additional permissions those actions check.') }}</span>
+      </p>
     </div>
     <div class="form-group" ng-if="!$ctrl.editing">
       <label for="keyring-expires">{{:: $ctrl.ts('Expires (optional)') }}</label>
       <input id="keyring-expires" class="form-control" type="date" ng-model="$ctrl.form.expiresAt"
              aria-describedby="keyring-expires-help" />
       <p id="keyring-expires-help" class="description">
-        {{:: $ctrl.ts('The last day the token works; it stays valid to the end of that day.') }}
+        <span ng-if="$ctrl.form.mode === 'enforce'">{{:: $ctrl.ts('The token works through the end of the selected day.') }}</span>
+        <span ng-if="$ctrl.form.mode === 'report'">{{:: $ctrl.ts('The token expires 24 hours after issue, or at the end of the selected day if that is earlier.') }}</span>
       </p>
     </div>
     <button type="button" class="btn btn-primary" ng-if="!$ctrl.editing" ng-click="$ctrl.issue()"

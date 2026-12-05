@@ -11,7 +11,7 @@ routes:
 
 Der Scope eines Tokens enthält seine CiviCRM-Berechtigungen. Im Modus **Enforce** muss jede Berechtigung im Scope stehen und dem Kontakt selbst zustehen. Im Modus **Report only** gelten die Rechte des Kontakts und Keyring protokolliert Berechtigungsprüfungen außerhalb des Scopes.
 
-Fehlt eine Berechtigung im Scope, gibt es keine Fehlermeldung. Eine Suche findet einfach nichts, und eine Seite bleibt leer. Ein geschätzter Scope liefert deshalb Ergebnisse, die plausibel aussehen und falsch sind. Mit dem Report-Modus messen Sie den Scope, statt ihn zu schätzen.
+Fehlt eine Berechtigung, kann eine Suche leer bleiben. Führen Sie die einzelnen Aktionen mit bekannten Testdatensätzen aus, damit Sie das Ergebnis prüfen können.
 
 ## Berechtigungsprofile
 
@@ -37,15 +37,17 @@ CiviCRM prüft den Datenzugriff für das Konto, dem das Token gehört. Darf dies
 
 | Modus | Wirkung |
 |---|---|
-| Enforce | Das Token kann nur die Berechtigungen aus seinem Scope nutzen. |
-| Report only | Das Token kann alles, was sein Kontakt darf. Jede Berechtigung außerhalb des Scopes wird als Verweigerung festgehalten, statt abgelehnt zu werden. |
+| Enforce (Standard) | Für den Produktivbetrieb. Der Scope begrenzt die Berechtigungen des Tokens. |
+| Report only | Für die Diagnose auf einer Testinstanz. Das Konto behält seine vollen Rechte. Keyring protokolliert Prüfungen außerhalb des Scopes. |
 
 ## Den passenden Scope finden
 
-1. Stellen Sie ein Token im Modus „Report only“ mit dem kleinsten Profil aus, das Ihnen ausreichend erscheint.
-2. Lassen Sie das Programm einen repräsentativen Zeitraum arbeiten: eine Woche bei einem Mail-Add-in, einen ganzen Zyklus bei einem monatlichen Job.
-3. Öffnen Sie **Administer → keyring → Denials**. Jede Zeile ist ein Token, eine Berechtigung und eine Adresse, mit der Zahl der Anfragen. Eine Berechtigung, die nur ein paar Mal von einer einzigen Adresse angefragt wurde, ist so echt wie eine mit Tausenden Anfragen.
-4. Tragen Sie die benötigten Berechtigungen in das Profil ein.
-5. Stellen Sie mit diesem Profil ein neues Token im Modus „Enforce“ aus und widerrufen Sie das Report-Token.
+1. Stellen Sie auf einer Testinstanz ein Token im Modus **Report only** aus. Das Testkonto sollte dieselben Rechte wie das Konto der produktiven Integration haben. Beginnen Sie mit einem kleinen Scope. Das Token läuft spätestens nach 24 Stunden ab. Auch beim Zurückschalten auf **Enforce** gilt diese Frist weiter.
+2. Führen Sie eine einzelne Aktion aus, beispielsweise die Suche nach einem bekannten Kontakt über ein Add-in. Verwenden Sie für Schreibvorgänge Testdatensätze, denn das Token kann Daten tatsächlich ändern.
+3. Öffnen Sie **Administer → Keyring → Denials**. Suchen Sie nach dem Token und dem Anfragepfad der Aktion. Jeder Eintrag nennt eine Berechtigung, die CiviCRM außerhalb des Scopes geprüft hat.
+4. Ergänzen Sie die benötigten Rechte und prüfen Sie das erwartete Ergebnis mit einem **Enforce**-Token. Wiederholen Sie das für jede Aktion der Integration.
+5. Widerrufen Sie das Diagnose-Token nach dem Test. Stellen Sie für den Produktivbetrieb ein **Enforce**-Token mit dem geprüften Scope aus.
+
+![Token im Diagnosemodus mit Hinweis auf den Testbetrieb und die maximale Laufzeit von 24 Stunden](images/report-only.png)
 
 FormBuilder-Seiten sind zusätzlich durch eine Berechtigung geschützt, die `@afform:` gefolgt vom Formularnamen heißt. Sie erscheint in der Liste der Verweigerungen wie jede andere Berechtigung. Tragen Sie sie genau so in das Profil ein.

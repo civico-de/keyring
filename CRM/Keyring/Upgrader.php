@@ -52,6 +52,20 @@ final class CRM_Keyring_Upgrader extends CRM_Extension_Upgrader_Base {
     return TRUE;
   }
 
+  public function upgrade_1002(): bool {
+    $schema = E::schema();
+    if (!$schema->schemaFieldExists('KeyringToken', 'report_deadline')) {
+      $schema->alterSchemaField('KeyringToken', 'report_deadline', ['sql_type' => 'int unsigned']);
+    }
+    $schema->alterSchemaField('KeyringToken', 'mode', [
+      'sql_type' => 'varchar(16)',
+      'required' => TRUE,
+      'default' => 'enforce',
+    ]);
+    $this->syncLogging('civicrm_keyring_token');
+    return TRUE;
+  }
+
   private function backfillTokens(): void {
     if (!E::schema()->schemaFieldExists('KeyringToken', 'scope')) {
       LegacyProfiles::assignProfileDomains();

@@ -31,8 +31,9 @@ One table, `civicrm_keyring_token`, in `schema/KeyringToken.entityType.php`.
 | `domain_id` | required FK to Domain | domain that owns the token |
 | `profile_id` | optional FK to KeyringProfile | shared profile used on each request |
 | `permissions` | optional permission list | token-specific rights when a Keyring administrator chooses them directly |
-| `mode` | varchar(16) | `report` or `enforce` |
-| `expires_at` | datetime, null | end of the last valid day; NULL = no expiry |
+| `mode` | varchar(16) | `enforce` (default) or `report` |
+| `expires_at` | datetime, null | effective local expiry for display, including the diagnostic deadline |
+| `report_deadline` | unsigned integer, null | Unix timestamp of the diagnostic deadline |
 | `last_used_at` | datetime, null | |
 | `revoked_at` | datetime, null | |
 | `created_id` | FK `civicrm_contact`, null | who issued it |
@@ -93,7 +94,7 @@ On a match it looks up `token_hash`, and:
 - no row → `reject('Unknown keyring token')`. Rejection stops propagation, so a
   mistyped keyring token never falls back to being tried as a contact api_key.
 - `revoked_at IS NOT NULL` → reject.
-- `expires_at < now` → reject.
+- effective expiry reached → reject.
 
 Revocation and expiry are enforced **here**, at authentication, not at
 permission time: one check per request instead of hundreds, and a revoked
@@ -197,44 +198,15 @@ ever restrict.
 
 ## Report mode
 
-`mode = 'report'` denies nothing and records every permission the token was
-refused-by-scope. This is how a client's allowlist is derived from real
-traffic: issue the token in report mode, let the add-in run for a week, read
-`KeyringDenial` grouped by permission, promote the list to a profile, switch
-the token to `enforce`.
-
-Measured why this is not optional: a read outside the scope returns
-`"count":0`, not an error. A too-narrow scope looks to the client like empty
-data. Guessing a scope and shipping it would produce silent, plausible-looking
-wrong answers.
+With `mode = 'report'`, the contact's permissions remain in effect. When CiviCRM grants a permission outside the token's scope, Keyring records the permission and request path in `KeyringDenial`. Reproduce the integration action on a test site to observe its checks. Verify the resulting scope with an `enforce` token before issuing the production token.
 
 ## Expiry
 
-`expires_at` is a **date**, not an instant. The input is `YYYY-MM-DD` and the
-stored value is that day's `23:59:59` in the site timezone, so a token issued
-"until 2026-12-31" works for the whole of that day. `create` validates:
-a datetime input is refused rather than silently truncated, a past date is an
-error, and an unparseable one is an error. An administrator's `update` obeys
-the same rule, in `TokenWriteSubscriber` on `hook_civicrm_pre`, so the column
-has one definition and not two. One deviation is forced by core and measured on
-6.17.3: the DAO rewrites every date to `YmdHis` **before** the pre hook runs, so
-at that point a date-only input is indistinguishable from midnight. The hook
-therefore accepts `00:00:00` (what a date arrives as) and `23:59:59` (the stored
-value being resent) and refuses any other time of day. Re-sending the stored
-value is a no-op, so a token whose day has already passed can still be
-relabelled. The site timezone is the one MySQL's
-`NOW()` and `CRM_Utils_Time` already work in, so no conversion happens anywhere.
+The optional user-selected expiry is a calendar date entered as `YYYY-MM-DD`. It applies at the end of that day in the site timezone. A new report token also has a 24-hour deadline. Changing an existing token from enforce to report starts the same diagnostic window. The first diagnostic deadline remains attached to the token across subsequent mode changes. The API returns the effective local expiry in `expires_at`. For capped tokens, authentication and the API state use the Unix timestamp in `report_deadline`, which identifies the exact instant across daylight-saving transitions.
 
-The comparison is server-side, in two places that agree by construction:
-`Civi\Keyring\Expiry::isExpired` at authentication, and a computed
-`KeyringToken.state` field (`active` | `expired` | `revoked`) on `get`.
-`state` is a read-only APIv4 field added by a `SpecProvider` with a
-`setSqlRenderer` — the mechanism core itself uses for `Contact.age_years` and
-`Contribution.balance_amount` — rendering an `IF()` over `revoked_at` and
-`expires_at` against `CRM_Utils_Time::time()`, so a test that freezes the clock
-moves the field with it. Nothing derives the state client-side: a browser would
-have to guess the site timezone and would disagree with the authentication path
-that actually refuses the token.
+The API accepts the manual expiry as `YYYY-MM-DD` and stores it at `23:59:59` in the site timezone. CiviCRM's DAO converts dates to `YmdHis` before the pre hook. At that boundary, midnight and the end-of-day value both represent the selected day. Other times of day and past dates are refused. Resending the stored value allows an administrator to relabel an expired token.
+
+The server checks expiry at authentication and computes the read-only APIv4 field `KeyringToken.state` for the token list. Possible values are `active`, `expired` and `revoked`. Revocation takes precedence over expiry.
 
 ## `last_used_at`
 

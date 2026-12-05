@@ -2,7 +2,7 @@
 
 **Each CiviCRM API token can use a shared permission profile. Administrators can also choose permissions for a single token.** Tokens sharing a profile use its current permissions on every new request. A direct selection belongs only to its token. For example, the same contact can issue a token for a lookup tool that reads contacts and another for an integration that also edits them.
 
-In **Enforce** mode, a token can use a permission only if its scope includes it and its contact holds it. **Report only** keeps the contact’s permissions and logs permission checks outside the scope.
+**Enforce** is the default for new tokens. Use it in production to limit each token to permissions in its scope that its contact holds. Use **Report only** on a test site to find which permissions an integration checks during a specific task. During that test the token has its contact’s full permissions and expires within 24 hours.
 
 ![keyring: tokens for an add-in, a script or an integration call the API as their contact](docs/handbook/images/cover.png)
 
@@ -19,9 +19,7 @@ Each token can expire or be revoked independently. Requests run as the contact w
    Under **Administer → Keyring → Permission profiles**, create a profile with the
    permissions the client needs.
 3. Under **My Account → API tokens**, choose **Issue a token**, enter a
-   label, select the profile and choose **Enforce**. This mode limits the
-   client to permissions both the profile and the contact allow. **Report only**
-   keeps the contact's full permissions and logs what the profile would deny.
+   label, select the profile and keep **Enforce** for production.
 4. Set an expiry date if needed, then choose **Create token**. Copy the token
    when it appears and store it in the client. The plaintext is shown once.
 

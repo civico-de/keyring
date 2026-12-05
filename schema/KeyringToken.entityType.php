@@ -103,7 +103,7 @@ return [
       'sql_type' => 'varchar(16)',
       'input_type' => 'Select',
       'required' => TRUE,
-      'default' => 'report',
+      'default' => 'enforce',
       'pseudoconstant' => [
         'callback' => ['CRM_Keyring_DAO_KeyringToken', 'getModes'],
       ],
@@ -112,7 +112,14 @@ return [
       'title' => 'Expires',
       'sql_type' => 'datetime',
       'input_type' => 'Date',
-      'description' => 'End of the last valid day, stored as 23:59:59 in the site timezone. Empty means the token never expires.',
+      'description' => 'Effective expiry in site time. A manual date ends at 23:59:59. An earlier diagnostic deadline takes precedence.',
+    ],
+    'report_deadline' => [
+      'title' => 'Diagnostic deadline',
+      'sql_type' => 'int unsigned',
+      'input_type' => 'Number',
+      'readonly' => TRUE,
+      'description' => 'Unix time at which this diagnostic credential expires.',
     ],
     'last_used_at' => [
       'title' => 'Last used',

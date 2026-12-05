@@ -5,13 +5,7 @@ declare(strict_types = 1);
 namespace Civi\Keyring;
 
 /**
- * `expires_at` is a date, not an instant.
- *
- * A token issued "until 2026-12-31" is usable for the whole of that day, so the
- * input is `YYYY-MM-DD` and the stored value is that day's 23:59:59 in the site
- * timezone — the same zone MySQL's `NOW()` and `CRM_Utils_Time` work in. A
- * datetime input is refused rather than silently truncated: a caller who sends
- * one means something the column cannot express.
+ * A manual date ends at 23:59:59 in site time. Diagnostic credentials expire at an exact Unix timestamp.
  */
 final class Expiry {
 
@@ -87,18 +81,21 @@ final class Expiry {
   /**
    * The state a stored row is in, computed the same way the SQL renderer does.
    */
-  public static function state(?string $expiresAt, ?string $revokedAt, int $now): string {
+  public static function state(?string $expiresAt, ?string $revokedAt, int $now, ?int $reportDeadline = NULL): string {
     if ($revokedAt !== NULL && trim($revokedAt) !== '') {
       return self::STATE_REVOKED;
     }
-    return self::isExpired($expiresAt, $now) ? self::STATE_EXPIRED : self::STATE_ACTIVE;
+    return self::isExpired($expiresAt, $now, $reportDeadline) ? self::STATE_EXPIRED : self::STATE_ACTIVE;
   }
 
   /**
    * An unparseable stored value counts as expired: a token whose validity
    * cannot be established is not usable.
    */
-  public static function isExpired(?string $expiresAt, int $now): bool {
+  public static function isExpired(?string $expiresAt, int $now, ?int $reportDeadline = NULL): bool {
+    if ($reportDeadline !== NULL) {
+      return $reportDeadline <= $now;
+    }
     if ($expiresAt === NULL || trim($expiresAt) === '') {
       return FALSE;
     }

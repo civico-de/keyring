@@ -236,6 +236,108 @@ final class TokenHeadlessTest extends TestCase implements HeadlessInterface, Tra
     self::assertTrue($event->isPropagationStopped());
   }
 
+  public function testNewTokensEnforceByDefault(): void {
+    $created = KeyringToken::create(FALSE)
+      ->setContactId($this->contactId)
+      ->setLabel('Default')
+      ->setPermissions([])
+      ->execute()
+      ->single();
+    self::assertSame('enforce', $created['mode']);
+    self::assertNull($created['report_deadline']);
+    self::assertNull($created['expires_at']);
+    $this->check($created['token']);
+    self::assertSame(TokenContext::MODE_ENFORCE, TokenContext::mode());
+  }
+
+  public function testReportTokenExpiresExactlyAfter24HoursIncludingDstChange(): void {
+    $oldZone = date_default_timezone_get();
+    $oldDbZone = (string) \CRM_Core_DAO::singleValueQuery('SELECT @@session.time_zone');
+    try {
+      date_default_timezone_set('Europe/Berlin');
+      \CRM_Core_DAO::executeQuery("SET SESSION time_zone = '+01:00'");
+      $start = (new \DateTimeImmutable('2027-03-27 12:00:00'))->getTimestamp();
+      self::freezeTime($start);
+      $created = $this->mint(['access CiviCRM'], 'report');
+      $deadline = $start + 86_400;
+      self::assertSame($deadline, (int) $created['report_deadline']);
+      self::assertSame('2027-03-28 13:00:00', $created['expires_at']);
+      self::assertSame($created['expires_at'], $this->expiresAt($created['id']));
+      $usage = static fn () => KeyringProfile::getUsage(FALSE)
+        ->setProfileId($created['profile_id'])
+        ->execute()
+        ->single();
+      self::freezeTime($deadline - 1);
+      self::assertNotNull($this->check($created['token'])->getPrincipal());
+      self::assertSame('active', $this->stateOf($created['id']));
+      self::assertSame(1, $usage()['active']);
+      self::freezeTime($deadline);
+      self::assertNull($this->check($created['token'])->getPrincipal());
+      self::assertSame('expired', $this->stateOf($created['id']));
+      self::assertSame(0, $usage()['active']);
+      self::assertSame(1, $usage()['total']);
+    }
+    finally {
+      date_default_timezone_set($oldZone);
+      \CRM_Core_DAO::executeQuery('SET SESSION time_zone = %1', [1 => [$oldDbZone, 'String']]);
+    }
+  }
+
+  public function testAutumnClockChangeUsesTheOriginalEpochAfterAnEdit(): void {
+    $oldZone = date_default_timezone_get();
+    try {
+      date_default_timezone_set('Europe/Berlin');
+      // Both the daylight and standard-time occurrences of 02:30 are valid expiry instants.
+      foreach (['2027-10-31T02:30:00+02:00', '2027-10-31T02:30:00+01:00'] as $instant) {
+        $deadline = (new \DateTimeImmutable($instant))->getTimestamp();
+        self::freezeTime($deadline - 86_400);
+        $created = $this->mint([], 'report');
+        self::assertSame('2027-10-31 02:30:00', $created['expires_at']);
+        KeyringToken::update(FALSE)
+          ->addWhere('id', '=', $created['id'])
+          ->addValue('mode', 'enforce')
+          ->addValue('expires_at', $created['expires_at'])
+          ->execute();
+        self::freezeTime($deadline - 1);
+        self::assertSame('active', $this->stateOf($created['id']));
+        self::assertNotNull($this->check($created['token'])->getPrincipal());
+        self::freezeTime($deadline);
+        self::assertSame('expired', $this->stateOf($created['id']));
+        self::assertNull($this->check($created['token'])->getPrincipal());
+      }
+    }
+    finally {
+      date_default_timezone_set($oldZone);
+    }
+  }
+
+  public function testEarlierManualExpiryCannotBeRemovedFromADiagnosticCredential(): void {
+    self::freezeTime('2030-05-01 11:00:00');
+    $created = $this->mint([], 'report', '2030-05-01');
+    self::assertSame('2030-05-01 23:59:59', $created['expires_at']);
+    $update = static fn () => KeyringToken::update(FALSE)->addWhere('id', '=', $created['id']);
+    $update()->addValue('expires_at', NULL)->addValue('mode', 'report')->execute();
+    self::freezeTime('2030-05-02 00:01:00');
+    $update()->addValue('mode', 'enforce')->addValue('expires_at', '2031-01-01')->execute();
+    $update()->addValue('mode', 'report')->execute();
+    self::assertSame('expired', $this->stateOf($created['id']));
+    self::assertNull($this->check($created['token'])->getPrincipal());
+  }
+
+  public function testSwitchToReportStartsAFixedDeadline(): void {
+    $created = $this->mint([], 'enforce');
+    $update = static fn () => KeyringToken::update(FALSE)->addWhere('id', '=', $created['id']);
+    self::freezeTime('2030-05-04 10:00:00');
+    $update()->addValue('mode', 'report')->execute();
+    self::freezeTime('2030-05-05 09:59:59');
+    $update()->addValue('mode', 'report')->execute();
+    self::assertSame('active', $this->stateOf($created['id']));
+    self::freezeTime('2030-05-05 10:00:00');
+    self::assertSame('expired', $this->stateOf($created['id']));
+    $this->expectExceptionMessage('Keyring sets the diagnostic deadline automatically.');
+    $update()->addValue('report_deadline', NULL)->execute();
+  }
+
   public function testTheTokenActivatesItsScopeAndMode(): void {
     $created = $this->mint(['view all contacts'], 'report');
     $this->check($created['token']);
@@ -667,6 +769,17 @@ final class TokenHeadlessTest extends TestCase implements HeadlessInterface, Tra
     $event = new CheckCredentialEvent('Bearer ' . $plaintext, 'civicrm/ajax/rest');
     TokenSubscriber::onCheckCredential($event);
     return $event;
+  }
+
+  private static function freezeTime(int|string $instant): void {
+    $previous = getenv('TIME_FUNC');
+    putenv('TIME_FUNC=frozen');
+    try {
+      \CRM_Utils_Time::setTime($instant);
+    }
+    finally {
+      putenv($previous === FALSE ? 'TIME_FUNC' : 'TIME_FUNC=' . $previous);
+    }
   }
 
   private function expiresAt(int $tokenId): ?string {

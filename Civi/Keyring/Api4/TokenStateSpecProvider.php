@@ -55,20 +55,13 @@ final class TokenStateSpecProvider extends AutoService implements SpecProviderIn
    * @param array<string, mixed> $field
    */
   public static function renderState(array $field, Api4SelectQuery $query): string {
-    /** @var mixed $rawName */
-    $rawName = $field['sql_name'] ?? '';
-    $sqlName = is_string($rawName) ? $rawName : '';
+    $sqlName = is_string($field['sql_name'] ?? NULL) ? $field['sql_name'] : '';
     $alias = substr($sqlName, 0, (int) strrpos($sqlName, '.'));
-    $now = \CRM_Core_DAO::escapeString(date('Y-m-d H:i:s', \CRM_Utils_Time::time()));
-    return sprintf(
-      "IF(%1\$s.`revoked_at` IS NOT NULL, '%2\$s',"
-      . " IF(%1\$s.`expires_at` IS NOT NULL AND %1\$s.`expires_at` <= '%3\$s', '%4\$s', '%5\$s'))",
-      $alias,
-      Expiry::STATE_REVOKED,
-      $now,
-      Expiry::STATE_EXPIRED,
-      Expiry::STATE_ACTIVE,
-    );
+    $timestamp = \CRM_Utils_Time::time();
+    $now = \CRM_Core_DAO::escapeString(date('Y-m-d H:i:s', $timestamp));
+    return "CASE WHEN {$alias}.revoked_at IS NOT NULL THEN 'revoked'
+      WHEN ({$alias}.report_deadline IS NULL AND {$alias}.expires_at <= '{$now}') OR {$alias}.report_deadline <= {$timestamp} THEN 'expired'
+      ELSE 'active' END";
   }
 
 }

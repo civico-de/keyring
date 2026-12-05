@@ -10,7 +10,7 @@ routes:
 
 **Jedes API-Token kann ein gemeinsames Berechtigungsprofil verwenden. Administratoren können die Rechte auch für ein einzelnes Token auswählen.** Änderungen an einem Profil gelten ab der nächsten Anfrage für alle zugeordneten Tokens. Eine direkte Auswahl gilt nur für dieses Token. Diese Rechte bilden den *Scope*. So kann ein Kontakt ein Token für ein Suchwerkzeug ausstellen, das Kontakte liest, und ein zweites für eine Integration, die Kontakte auch bearbeitet.
 
-Im Modus **Enforce** kann das Token nur Berechtigungen nutzen, die im Scope stehen und die der Kontakt selbst hat. **Report only** lässt die Rechte des Kontakts gelten und protokolliert, welche Berechtigungen außerhalb des Scopes angefragt werden.
+**Enforce** ist die Voreinstellung für neue Tokens. Verwenden Sie diesen Modus im Produktivbetrieb. Das Token kann damit nur Rechte nutzen, die im Scope stehen und die sein Kontakt besitzt. Mit **Report only** finden Sie auf einer Testinstanz heraus, welche Rechte eine Integration bei einer bestimmten Aktion prüft. Während des Tests hat das Token alle Rechte seines Kontakts und läuft spätestens nach 24 Stunden ab.
 
 ![keyring: Tokens für ein Add-in, ein Skript oder eine Integration rufen die API als ihr Kontakt auf](images/cover.png)
 
@@ -48,7 +48,7 @@ Unter **Administer → Keyring → Settings** können Sie mit **Show API tokens 
 1. Öffnen Sie **My Account → API tokens**. Für ein anderes Konto öffnen Sie **User Accounts** und wählen in den Aktionen des Benutzers **API tokens**. Dafür benötigen Sie **administer keyring tokens**.
 2. Klicken Sie auf **Issue a token**.
 3. Geben Sie eine Bezeichnung ein, die das Programm nennt, zum Beispiel „Outlook Laptop“.
-4. Wählen Sie unter **Permission profile** ein Berechtigungsprofil. Mit **administer keyring tokens** können Sie unter **Permission source → Individual permissions** einzelne Rechte für dieses Token auswählen. Im Modus **Enforce** gelten die Berechtigungsgrenzen des Profils. Im Modus **Report only** behält der Token alle Rechte des Kontakts und protokolliert, was das Profil verweigern würde. Siehe [Scopes](scopes.md).
+4. Wählen Sie unter **Permission profile** ein Berechtigungsprofil. Mit **administer keyring tokens** können Sie unter **Permission source → Individual permissions** einzelne Rechte für dieses Token auswählen. Behalten Sie für den Produktivbetrieb **Enforce** bei. Wie Sie die benötigten Rechte auf einer Testinstanz ermitteln, steht unter [Den passenden Scope finden](scopes.md#den-passenden-scope-finden).
 5. Geben Sie bei Bedarf ein Ablaufdatum ein.
 6. Klicken Sie auf **Create token**.
 
@@ -76,9 +76,9 @@ Die Seite **API tokens** und die Liste unter **Administer → keyring → Tokens
 | Expired | Das Ablaufdatum ist überschritten. |
 | Revoked | Das Token wurde widerrufen. Es funktioniert nie wieder. |
 
-![Aktives Token mit individuellen Rechten und widerrufenes Token mit dem Profil „Contact lookup“](images/account-tokens.png)
+![Aktives Produktiv-Token mit Einzelrechten, Diagnose-Token mit genauer Ablaufzeit und widerrufenes Token mit gemeinsamem Profil](images/account-tokens.png)
 
-Ein Ablaufdatum ist ein Tag, keine Uhrzeit: Ein Token, das am 31. Dezember abläuft, funktioniert bis zum Ende dieses Tages. Ein Datum in der Vergangenheit wird abgelehnt. Lassen Sie das Feld leer für ein Token, das nicht abläuft; als Ablauf steht dann „never“.
+Ein eingetragenes Ablaufdatum gilt bis zum Ende des gewählten Tages in der Zeitzone der Site. Bei **Enforce** können Sie das Feld leer lassen, wenn das Token dauerhaft gelten soll. Ein neues **Report only**-Token läuft auch bei leerem Feld 24 Stunden nach dem Ausstellen ab. Endet der gewählte Tag früher, läuft das Token schon dann ab.
 
 **Last used** zeigt, wann sich das Token zuletzt angemeldet hat, höchstens einmal pro Stunde aktualisiert. Bei einem Token, das nie benutzt wurde, steht „never“. So finden Sie Tokens, die niemand mehr braucht.
 

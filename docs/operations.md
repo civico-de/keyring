@@ -41,7 +41,6 @@ Through APIv4:
   ->setContactId($contactId)
   ->setLabel('Outlook laptop')
   ->setProfileId($profileId)
-  ->setMode('report')
   ->execute()->single()['token'];
 ```
 
@@ -53,24 +52,14 @@ removed.
 `manage own keyring tokens` covers tokens for oneself; issuing for somebody else
 needs `administer keyring tokens`.
 
-## Deriving a scope profile from real traffic
+## Diagnosing the permissions an integration needs
 
-A permission missing from a scope does not produce an error — a read returns
-zero rows. Guessing a scope therefore ships silent, plausible-looking wrong
-answers. Derive it instead:
+New tokens default to **Enforce**. Use **Report only** on a test site to discover which permissions a specific action checks. The diagnostic token retains all permissions of its account, including write access. It expires within 24 hours.
 
-1. Issue the token in **report mode** with the smallest scope you believe in.
-   Report mode denies nothing; it records what the scope *would* have refused.
-2. Let the client run for a representative period — a week for a mail add-in, a
-   full cycle for anything with a monthly job.
-3. Read **Administer → keyring → Denials**. Each row is one
-   `(token, permission, request path)` with a hit count; sort by hits and read
-   from the top. A permission with a handful of hits from one path is as real as
-   one with thousands.
-4. Open **Administer → Keyring → Permission profiles**, select the permissions
-   and check how many active tokens use the profile before saving. An edit
-   affects all assigned tokens on their next request.
-5. Switch the integration token to **Enforce** once its permissions have been verified.
+1. Issue a **Report only** token with a small scope to a test account that has the same permissions as the integration account.
+2. Perform one action against known test records. In **Administer → Keyring → Denials**, find the token and request path to see the permission checks outside the scope.
+3. Add the necessary permissions to the scope. Verify that an **Enforce** token returns the expected records or completes the intended write. Repeat for the other actions.
+4. Revoke the diagnostic token when the test ends. Issue the production token in **Enforce** mode with the verified scope.
 
 Two permissions have special handling:
 
@@ -104,15 +93,9 @@ finished is revoked, not removed.
 
 ## Expiry
 
-`expires_at` is a **date**, entered as `YYYY-MM-DD`; empty means the token never
-expires. It is stored as the end of that day (`23:59:59`) in the site timezone,
-so a token that expires on 2026-12-31 works for the whole of 31 December. A time
-of day is refused rather than quietly truncated, and a date in the past is
-refused — a token is never issued already expired.
+Enter an optional expiry date as `YYYY-MM-DD`. It applies at the end of that day in the site timezone. The API refuses past dates and inputs with a time of day. For **Enforce**, leave the date empty for a token without an expiry date.
 
-Editing the expiry later follows the same rule: an administrator's update takes
-`YYYY-MM-DD`, stores the end of that day, and is refused for a time of day or a
-past date. An empty value clears the expiry.
+A newly issued **Report only** token expires 24 hours after issue. Switching an existing token to **Report only** starts the same 24-hour limit. An earlier expiry takes precedence. The deadline stays with the token even if an administrator switches it back to **Enforce**, changes the selected date, or clears it. Issue a separate **Enforce** token for production. Tokens already in report mode when the extension is upgraded keep their existing expiry.
 
 An expired token is refused at authentication, identically to a revoked one.
 Expiry is not a substitute for revocation — it is what limits the damage of a
@@ -123,7 +106,7 @@ The account screen and the admin list show a **state** the server computes:
 | State | Meaning |
 | --- | --- |
 | Active | usable right now |
-| Expired | past the end of its expiry day |
+| Expired | its expiry time has been reached |
 | Revoked | revoked, whatever the expiry says |
 
 Through APIv4 it is the `state` field on `KeyringToken.get`, with `state:label`

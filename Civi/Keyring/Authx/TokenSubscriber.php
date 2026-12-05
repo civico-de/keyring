@@ -52,7 +52,11 @@ final class TokenSubscriber extends AutoSubscriber {
 
     $token = TokenService::lookup($e->credValue);
     $now = \CRM_Utils_Time::time();
-    if ($token === NULL || $token['revoked_at'] !== NULL || Expiry::isExpired($token['expires_at'], $now)) {
+    if (
+      $token === NULL
+      || Expiry::state($token['expires_at'], $token['revoked_at'], $now, $token['report_deadline'])
+        !== Expiry::STATE_ACTIVE
+    ) {
       $e->reject(self::REJECTION);
       return;
     }
