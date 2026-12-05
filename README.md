@@ -17,7 +17,7 @@ script keeps working. Each request runs as the contact who owns the token.
 2. Grant `manage own keyring tokens` to the role that should issue tokens.
    Under **Administer → keyring → Settings**, configure a scope profile with the
    permissions the client needs.
-3. On your contact's **API tokens** tab, choose **Issue a token**, enter a
+3. Under **My Account → API tokens**, choose **Issue a token**, enter a
    label, select the profile and choose **Enforce**. This mode limits the
    client to permissions both the profile and the contact allow. **Report only**
    keeps the contact's full permissions and logs what the profile would deny.
@@ -35,8 +35,12 @@ curl --get 'https://example.org/civicrm/ajax/api4/Contact/get' \
   --data-urlencode 'params={"select":["id"],"limit":1}'
 ```
 
-Send the token in the request header. To retire it, choose **Revoke** on the
-contact's **API tokens** tab. Revocation takes effect on the next request.
+Send the token in the request header. To retire it, choose **Revoke** under **My Account → API tokens**. Administrators can open **User Accounts**,
+choose **API tokens** in a user’s actions and manage that user’s tokens. Revocation takes effect on the next request.
+
+Under **Administer → Keyring → Settings**, use **Show API tokens on contact records** to show or hide the **API tokens** tab on individual contacts. It defaults to off in Standalone and on in CMS integrations. In Standalone, both account actions are available independently of this setting.
+
+![Account token list with one active integration and one revoked laptop token](docs/handbook/images/account-tokens.png)
 
 ## Documentation
 
@@ -46,7 +50,7 @@ The user manual is at <https://civico-de.github.io/keyring/>; its source is in
 | Document | What it covers |
 | --- | --- |
 | [docs/operations.md](docs/operations.md) | Issuing a token, deriving a scope profile from report mode, revoking, what the client must send |
-| [docs/architecture.md](docs/architecture.md) | Architecture: schema, APIv4 surface, scope enforcement, report mode, contact tab, tests |
+| [docs/architecture.md](docs/architecture.md) | Architecture: schema, APIv4 surface, scope enforcement, report mode, account screens, tests |
 | [docs/measurements.md](docs/measurements.md) | What was measured on CiviCRM 6.17.3 Standalone: authx listener priorities and flows, how far `hook_civicrm_permission_check` reaches, attribution of token-authenticated writes |
 | [docs/contracts.md](docs/contracts.md) | The contracts every change must preserve |
 
@@ -66,7 +70,7 @@ authenticates as.
 ## Known gap
 
 Token labels are free text and are stored and returned verbatim; escaping them
-is the UI's job, and the contact tab does it with `_.escape()` before a label
+is the UI's job, and the token manager does it with `_.escape()` before a label
 reaches `CRM.confirm`, which inserts its message with jQuery `.html()`. There is
 **no browser test** proving that escaping holds — the repository has no
 JavaScript test runner, and adding one for a single call is not worth the build

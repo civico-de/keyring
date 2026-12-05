@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Manage personal tokens from My Account. Administrators can manage another user’s tokens from the User Accounts row actions. The contact tab defaults to off in Standalone and on in CMS integrations.
+
 - The manual lives in `docs/handbook/`. CiviCRM shows it with handbook 0.5.0 or newer.
 
 ## [0.1.0-alpha.4] - 2026-11-14

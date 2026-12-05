@@ -3,7 +3,7 @@
 declare(strict_types = 1);
 
 /**
- * Angular module behind the contact tab: the token list, the issue form and
+ * Angular module behind the account screens: the token list, the issue form and
  * the one-time plaintext block.
  */
 return [
@@ -18,7 +18,7 @@ return [
     'ang/keyringTokens',
   ],
   // Afform maps a directive back to its module through `exports`; without it
-  // <keyring-tokens> in the tab's markup would never be compiled.
+  // <keyring-tokens> in the Afform markup would never be compiled.
   'exports' => [
     'keyring-tokens' => 'E',
   ],

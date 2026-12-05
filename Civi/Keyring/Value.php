@@ -64,6 +64,14 @@ final class Value {
   }
 
   /**
+   * @param array<array-key, mixed> $record
+   * @return array<array-key, mixed>
+   */
+  public static function arrayField(array $record, int|string $key): array {
+    return self::arr($record[$key] ?? NULL);
+  }
+
+  /**
    * @param mixed $value
    *
    * @return array<string, mixed>

@@ -1,0 +1,5 @@
+<div ng-if="!routeParams.cid" role="alert">{{:: ts('Select an account under User Accounts.') }}</div>
+<div ng-repeat="owner in (routeParams.cid ? [routeParams.cid] : []) track by owner">
+  <p>{{ ts('Tokens for contact #%1', {1: owner}) }}</p>
+  <keyring-tokens contact-id="owner"></keyring-tokens>
+</div>

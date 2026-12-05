@@ -25,7 +25,9 @@ so the perm guard is always satisfied.
 
 ## Issuing a token
 
-On the contact's **API tokens** tab: *Issue a token*, pick a label, a scope
+Under **Administer → Keyring → Settings**, use **Show API tokens on contact records** to show or hide the **API tokens** tab on individual contacts. It defaults to off in Standalone and on in CMS integrations. In Standalone, both account actions are available independently of this setting.
+
+Open **My Account → API tokens** for your own tokens. To manage another user's tokens, choose **API tokens** in that user's actions under **User Accounts**. Choose *Issue a token*, pick a label, a scope
 profile and a mode, optionally an expiry date. The plaintext appears once, in a
 block that takes focus and announces itself; copy it then. Only its SHA-256
 digest is stored, so a lost token is replaced, never recovered.
@@ -86,7 +88,7 @@ Two things do not show up as denials:
 
 ## Revoking
 
-Per token: the **Revoke** button on the contact's tab, which names the token it
+Per token: the **Revoke** button on the account’s token screen, which names the token it
 revokes and asks for confirmation.
 
 In bulk: select rows on **Administer → keyring → Tokens** and run *Revoke
@@ -124,7 +126,7 @@ An expired token is refused at authentication, identically to a revoked one.
 Expiry is not a substitute for revocation — it is what limits the damage of a
 token nobody remembers.
 
-The contact tab and the admin list show a **state** the server computes:
+The account screen and the admin list show a **state** the server computes:
 
 | State | Meaning |
 | --- | --- |

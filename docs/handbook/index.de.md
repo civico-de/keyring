@@ -1,6 +1,8 @@
 ---
 title: keyring
 routes:
+  - civicrm/my-account/api-tokens
+  - civicrm/admin/keyring/user-tokens
   - civicrm/admin/keyring/tokens
 ---
 
@@ -39,12 +41,16 @@ Geben Sie danach den Rollen, die mit Tokens arbeiten sollen, die Berechtigungen 
 
 ## Ein Token ausstellen
 
-1. Öffnen Sie den Kontakt und wechseln Sie in den Reiter **API tokens**.
+Unter **Administer → Keyring → Settings** können Sie mit **Show API tokens on contact records** den Tab **API tokens** für Personenkontakte ein- oder ausblenden. In Standalone ist der Tab standardmäßig aus, bei CMS-Integrationen ist er an. In Standalone stehen beide Kontoaktionen unabhängig davon zur Verfügung.
+
+1. Öffnen Sie **My Account → API tokens**. Für ein anderes Konto öffnen Sie **User Accounts** und wählen in den Aktionen des Benutzers **API tokens**. Dafür benötigen Sie **administer keyring tokens**.
 2. Klicken Sie auf **Issue a token**.
 3. Geben Sie eine Bezeichnung ein, die das Programm nennt, zum Beispiel „Outlook Laptop“.
 4. Wählen Sie ein Scope-Profil. Im Modus **Enforce** gelten die Berechtigungsgrenzen des Profils. Im Modus **Report only** behält der Token alle Rechte des Kontakts und protokolliert, was das Profil verweigern würde. Siehe [Scopes](scopes.md).
 5. Geben Sie bei Bedarf ein Ablaufdatum ein.
 6. Klicken Sie auf **Create token**.
+
+![Token mit Bezeichnung, Scope-Profil, erzwungenen Berechtigungen und Ablaufdatum ausstellen](images/issue-token.png)
 
 Das Token erscheint ein einziges Mal, direkt nach dem Ausstellen. Kopieren Sie es dann in das Programm. CiviCRM speichert nur einen Fingerabdruck des Tokens; ein verlorenes Token lässt sich nicht noch einmal anzeigen. Widerrufen Sie es und stellen Sie ein neues aus.
 
@@ -60,7 +66,7 @@ X-Civi-Auth: Bearer kr_…
 
 ## Zustände
 
-Der Reiter **API tokens** und die Liste unter **Administer → keyring → Tokens** zeigen den Zustand jedes Tokens:
+Die Seite **API tokens** und die Liste unter **Administer → keyring → Tokens** zeigen den Zustand jedes Tokens:
 
 | Zustand | Bedeutung |
 |---|---|
@@ -68,12 +74,14 @@ Der Reiter **API tokens** und die Liste unter **Administer → keyring → Token
 | Expired | Das Ablaufdatum ist überschritten. |
 | Revoked | Das Token wurde widerrufen. Es funktioniert nie wieder. |
 
+![Tokenliste des Kontos mit Scope, Ablaufdatum und Status „Active“ oder „Revoked“](images/account-tokens.png)
+
 Ein Ablaufdatum ist ein Tag, keine Uhrzeit: Ein Token, das am 31. Dezember abläuft, funktioniert bis zum Ende dieses Tages. Ein Datum in der Vergangenheit wird abgelehnt. Lassen Sie das Feld leer für ein Token, das nicht abläuft; als Ablauf steht dann „never“.
 
 **Last used** zeigt, wann sich das Token zuletzt angemeldet hat, höchstens einmal pro Stunde aktualisiert. Bei einem Token, das nie benutzt wurde, steht „never“. So finden Sie Tokens, die niemand mehr braucht.
 
 ## Widerrufen
 
-Klicken Sie im Reiter **API tokens** des Kontakts neben dem Token auf **Revoke** und bestätigen Sie. Um mehrere Tokens auf einmal zu widerrufen, markieren Sie sie unter **Administer → keyring → Tokens** und wählen Sie **Revoke tokens**.
+Klicken Sie auf der Seite **API tokens** des Kontos neben dem Token auf **Revoke** und bestätigen Sie. Um mehrere Tokens auf einmal zu widerrufen, markieren Sie sie unter **Administer → keyring → Tokens** und wählen Sie **Revoke tokens**.
 
 Ein widerrufenes Token funktioniert ab der nächsten Anfrage des Programms nicht mehr. Tokens lassen sich nicht löschen: Ein Token bleibt als Bezug für seine Verweigerungen erhalten. Wird der Kontakt gelöscht, verschwinden seine Tokens mit.

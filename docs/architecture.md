@@ -312,10 +312,13 @@ invented from that list would be wrong in a way nobody would notice. The
 add-in's profile is the first artefact report mode produces on the client's
 own traffic.
 
-## Contact tab
+## Account screens
 
-An Afform screen on a contact tab, `keyring tokens`, listing that contact's
-tokens: label, prefix, scope profile or permission count, mode, expiry (the
+My Account links to the signed-in contact’s token manager. User Accounts links
+administrators to a selected account. The optional contact summary tab uses the
+contact ID from the Afform placement. The domain setting `keyring_show_contact_tab`
+defaults to false in Standalone and true in CMS integrations. It controls only this tab. All three views use the same component to list
+the owner’s tokens: label, prefix, scope profile or permission count, mode, expiry (the
 date, not the stored end-of-day timestamp), last use, and the server-computed
 `state`. Actions: create (plaintext shown once, in a dismissible block with
 a copy button) and revoke (confirm dialog).
@@ -417,7 +420,7 @@ running stack.
    `validate_callback` that refuses malformed JSON with its own message. No form
    code is written by this extension.
 
-3. **The contact tab is a custom Angular component, not a SearchKit display.**
+3. **The account screens share a custom Angular component.**
    The accessibility requirement is a per-row `<button>` whose accessible
    name contains the token label. SearchKit tables offer row actions only
    through the bulk task menu — search_kit's display modules contain no per-row

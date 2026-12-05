@@ -50,14 +50,20 @@ final class LifecycleHeadlessTest extends TestCase implements HeadlessInterface 
     );
   }
 
-  public function testTheContactTabIsRegisteredAsAnAfform(): void {
-    $form = Afform::get(FALSE)
-      ->addSelect('placement', 'permission')
-      ->addWhere('name', '=', 'afkeyringContactTokens')
+  public function testAccountTokenPages(): void {
+    $pages = Afform::get(FALSE)
+      ->addSelect('name', 'server_route', 'permission', 'placement')
+      ->addWhere('name', 'IN', ['afkeyringMyTokens', 'afkeyringUserTokens', 'afkeyringContactTokens'])
       ->execute()
-      ->single();
-    self::assertContains('contact_summary_tab', (array) $form['placement']);
-    self::assertContains(Permissions::MANAGE_OWN, (array) $form['permission']);
+      ->indexBy('name');
+    self::assertCount(3, $pages);
+    self::assertSame(CIVICRM_UF !== 'Standalone', (bool) \Civi::settings()->get(ContactTab::SETTING));
+    self::assertContains('contact_summary_tab', $pages['afkeyringContactTokens']['placement']);
+    self::assertSame('civicrm/my-account/api-tokens', $pages['afkeyringMyTokens']['server_route']);
+    self::assertContains(Permissions::MANAGE_OWN, $pages['afkeyringMyTokens']['permission']);
+    self::assertSame('civicrm/admin/keyring/user-tokens', $pages['afkeyringUserTokens']['server_route']);
+    self::assertSame([Permissions::ADMINISTER], $pages['afkeyringUserTokens']['permission']);
+    self::assertNotContains('contact_summary_tab', (array) $pages['afkeyringMyTokens']['placement']);
   }
 
   public function testDisableEnableUninstallReinstall(): void {

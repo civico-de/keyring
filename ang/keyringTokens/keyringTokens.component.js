@@ -1,15 +1,10 @@
 (function (angular, $, _) {
   "use strict";
 
-  // The contact tab: list, issue, revoke.
-  //
-  // Not a SearchKit display: the tab needs a per-row button whose accessible
-  // name carries the token label, and a SearchKit table offers row actions
-  // only through the bulk task menu.
   angular.module("keyringTokens").component("keyringTokens", {
     bindings: { contactId: "<" },
     templateUrl: "~/keyringTokens/keyringTokens.html",
-    controller: function ($element, $timeout, crmApi4) {
+    controller: function ($element, $timeout, $filter, crmApi4) {
       const ts = (this.ts = CRM.ts("keyring")),
         ctrl = this;
 
@@ -23,18 +18,22 @@
       this.form = { label: "", scopeProfile: "", mode: "report", expiresAt: "" };
 
       this.$onInit = function () {
+        ctrl.ownerId = Number(ctrl.contactId === undefined ? CRM.config.cid : ctrl.contactId);
+        if (!Number.isSafeInteger(ctrl.ownerId) || ctrl.ownerId < 1) {
+          ctrl.ownerId = null;
+          ctrl.loading = false;
+          ctrl.error = ts("Select a valid user account.");
+          return;
+        }
         ctrl.reload();
-        crmApi4("Setting", "get", { select: ["keyring_scope_profiles"] })
-          .then(function (settings) {
-            const raw = (settings[0] && settings[0].value) || "{}";
-            ctrl.profiles = Object.keys(JSON.parse(raw));
-            return ctrl.profiles;
-          })
-          .catch(function () {
-            // A malformed profile setting must not hide the token list; the
-            // profile picker is simply empty and the API says why on submit.
-            ctrl.profiles = [];
-          });
+        crmApi4("KeyringToken", "getScopeProfiles", { select: ["scope_profile"] }).then(
+          function (profiles) {
+            ctrl.profiles = profiles.map((profile) => profile.scope_profile);
+          },
+          function () {
+            ctrl.error = ts("Could not load scope profiles.");
+          },
+        );
       };
 
       this.reload = function () {
@@ -53,7 +52,7 @@
             "state",
             "state:label",
           ],
-          where: [["contact_id", "=", ctrl.contactId]],
+          where: [["contact_id", "=", ctrl.ownerId]],
           orderBy: { created_date: "DESC" },
         }).then(
           function (tokens) {
@@ -95,19 +94,30 @@
         ctrl.error = null;
       };
 
+      this.onIssueKey = function (event) {
+        if (event.key === "Enter" && event.target.tagName === "INPUT") {
+          event.preventDefault();
+          ctrl.issue();
+        }
+      };
+
       this.issue = function () {
-        if (!ctrl.form.label || !ctrl.form.scopeProfile) {
+        if (ctrl.issuing || !ctrl.form.label || !ctrl.form.scopeProfile) {
           return;
         }
         ctrl.error = null;
+        ctrl.issuing = true;
         crmApi4("KeyringToken", "create", {
-          contactId: ctrl.contactId,
+          contactId: ctrl.ownerId,
           label: ctrl.form.label,
           scopeProfile: ctrl.form.scopeProfile,
           mode: ctrl.form.mode,
-          expiresAt: ctrl.form.expiresAt || null,
+          expiresAt: ctrl.form.expiresAt
+            ? $filter("date")(ctrl.form.expiresAt, "yyyy-MM-dd")
+            : null,
         }).then(
           function (created) {
+            ctrl.issuing = false;
             ctrl.plaintext = created[0].token;
             ctrl.announcement = ts("Token created. Copy it now: it is not shown again.");
             ctrl.showForm = false;
@@ -121,6 +131,7 @@
             return ctrl.reload();
           },
           function (failure) {
+            ctrl.issuing = false;
             ctrl.error = (failure && failure.error_message) || ts("Could not create the token.");
           },
         );

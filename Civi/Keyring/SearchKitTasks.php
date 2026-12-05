@@ -10,7 +10,7 @@ use CRM_Keyring_ExtensionUtil as E;
 
 /**
  * Bulk revoke on the admin token list. Per-token revocation lives on the
- * contact tab, where the button can name the token it revokes.
+ * account page, where the button can name the token it revokes.
  */
 final class SearchKitTasks extends AutoSubscriber {
 

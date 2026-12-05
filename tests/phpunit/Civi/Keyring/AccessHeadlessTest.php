@@ -40,6 +40,65 @@ final class AccessHeadlessTest extends TestCase implements HeadlessInterface, Tr
     parent::tearDown();
   }
 
+  public function testAccountActionsRespectTokenPermissions(): void {
+    $links = function (string $display, string $column): array {
+      $request = \Civi\Api4\SearchDisplay::run(FALSE)
+        ->setSavedSearch(['name' => $display, 'api_entity' => 'User'])
+        ->setDisplay(['name' => $display, 'settings' => ['columns' => [['type' => $column]]]]);
+      $result = new \Civi\Api4\Generic\Result([
+        ['data' => ['contact_id' => $this->otherId], 'columns' => [['links' => []]]],
+      ]);
+      $event = $this->createMock(\Civi\API\Event\RespondEvent::class);
+      $event->method('getApiRequest')->willReturn($request);
+      $event->method('getResponse')->willReturn($result);
+      AccountLinks::onRespond($event);
+      return array_column($result[0]['columns'][0]['links'], 'url');
+    };
+    $this->actAs($this->selfId, [Permissions::MANAGE_OWN, 'access CiviCRM']);
+    self::assertSame((string) \Civi::url('civicrm/my-account/api-tokens'), $links('My_Account', 'buttons')[0]);
+    self::assertSame([], $links('Users', 'menu'));
+    $this->actAs($this->selfId, [Permissions::ADMINISTER, 'access CiviCRM']);
+    self::assertSame(
+      (string) \Civi::url('civicrm/admin/keyring/user-tokens') . '#?cid=' . $this->otherId,
+      $links('Users', 'menu')[0],
+    );
+  }
+
+  public function testContactTabSettingAndOwnership(): void {
+    $settings = \Civi::settings();
+    $previous = $settings->get(ContactTab::SETTING);
+    $hasTab = static function (int $contactId): bool {
+      $tabs = [];
+      \CRM_Utils_Hook::tabset('civicrm/contact/view', $tabs, [
+        'contact_id' => $contactId,
+        'contact_type' => 'Individual',
+        'caller' => 'test',
+      ]);
+      return isset($tabs['afkeyring_contact_tokens']);
+    };
+    try {
+      $this->actAs($this->selfId, [Permissions::MANAGE_OWN, 'access CiviCRM']);
+      $settings->set(ContactTab::SETTING, FALSE);
+      self::assertFalse($hasTab($this->selfId));
+      $settings->set(ContactTab::SETTING, TRUE);
+      self::assertTrue($hasTab($this->selfId));
+      self::assertFalse($hasTab($this->otherId));
+      $this->actAs($this->selfId, [Permissions::ADMINISTER, 'access CiviCRM']);
+      self::assertTrue($hasTab($this->otherId));
+      $settings->set(ContactTab::SETTING, FALSE);
+      self::assertFalse($hasTab($this->otherId));
+    }
+    finally {
+      $settings->set(ContactTab::SETTING, $previous);
+    }
+  }
+
+  public function testTokenHolderCanListProfileNames(): void {
+    $this->actAs($this->selfId, [Permissions::MANAGE_OWN, 'access CiviCRM']);
+    $profiles = KeyringToken::getScopeProfiles(TRUE)->addSelect('scope_profile')->execute();
+    self::assertContains(['scope_profile' => 'empty'], $profiles->getArrayCopy());
+  }
+
   public function testManageOwnCanIssueForItself(): void {
     $this->actAs($this->selfId, [Permissions::MANAGE_OWN, 'access CiviCRM']);
     $created = KeyringToken::create(TRUE)

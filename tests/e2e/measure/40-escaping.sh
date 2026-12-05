@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Token labels are free text. The API stores and returns them byte-for-byte,
-# markup included — escaping is the caller's job, and the contact tab does it
+# markup included — escaping is the caller's job, and the token manager does it
 # with _.escape() before the label reaches CRM.confirm's .html().
 #
 # Usage: bash tests/e2e/measure/40-escaping.sh
