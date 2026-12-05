@@ -4,39 +4,39 @@
 
 > **Status: alpha.** Settings, APIs and stored data can still change between releases. Try it on a test site before you use it in production.
 
-Scoped, revocable API tokens per contact for CiviCRM Standalone.
+keyring gives each CiviCRM Standalone contact a separate API token for each
+client. For example, a colleague can use one token for the Outlook add-in and
+another for a script. If the laptop is lost, revoke the Outlook token and the
+script keeps working. Each request runs as the contact who owns the token.
 
-CiviCRM gives a contact exactly one `api_key`, and it carries the full scope of
-that person's role. A client on a user device — the Outlook 365 add-in, for
-instance — therefore runs with a credential that can do everything its owner
-can do in the UI. keyring issues several tokens per person instead, each with a
-permission allowlist, an expiry and a last-use timestamp, each revocable on its
-own, and all of them still attributed to the person: no shadow contact, no
-second user account.
+## Install and try a token
 
-## How a token flows through a request
+1. Download the archive from the [releases page](https://github.com/civico-de/keyring/releases),
+   unpack it into your extensions directory and enable `keyring`. It requires
+   authx, FormBuilder and SearchKit, which ship with CiviCRM.
+2. Grant `manage own keyring tokens` to the role that should issue tokens.
+   Under **Administer → keyring → Settings**, configure a scope profile with the
+   permissions the client needs.
+3. On your contact's **API tokens** tab, choose **Issue a token**, enter a
+   label, select the profile and choose **Enforce**. This mode limits the
+   client to permissions both the profile and the contact allow. **Report only**
+   keeps the contact's full permissions and logs what the profile would deny.
+4. Set an expiry date if needed, then choose **Create token**. Copy the token
+   when it appears and store it in the client. The plaintext is shown once.
 
-1. The client sends `X-Civi-Auth: Bearer kr_…` (or `Authorization: Bearer`).
-   A token in a URL or form parameter is refused with an error naming the
-   header — a token must not land in browser history, proxy logs or an access
-   log.
-2. `Civi\Keyring\Authx\TokenSubscriber` runs on `civi.authx.checkCredential` at
-   priority **-250** — above core's `api_key` resolver (-300), below its Basic
-   listener (-200). Only `kr_`-prefixed credentials are touched; everything
-   else falls through to core untouched.
-3. The token is looked up by the SHA-256 of its plaintext. Unknown, revoked and
-   expired all fail with the same words. `last_used_at` is refreshed at most
-   once an hour.
-4. On success the subscriber accepts the principal
-   (`credType: api_key`, the contact's id), so authx logs in as the person and
-   every write is attributed to them.
-5. `Civi\Keyring\Permission\ScopeSubscriber` runs on
-   `hook_civicrm_permission_check` at `PHP_INT_MIN` and takes away every
-   permission outside the token's scope — or, in report mode, records it
-   instead. It never grants anything.
+For a first read, set `KEYRING_TOKEN` to the issued token in your shell and
+replace `example.org` with your site. This request asks for one contact ID
+visible to the caller. The result can be empty if the token or contact lacks
+the necessary permissions.
 
-A permission missing from a scope is not an error: a read simply returns no
-rows. That is why report mode exists, and why no scope profile is guessed.
+```bash
+curl --get 'https://example.org/civicrm/ajax/api4/Contact/get' \
+  --header "X-Civi-Auth: Bearer ${KEYRING_TOKEN}" \
+  --data-urlencode 'params={"select":["id"],"limit":1}'
+```
+
+Send the token in the request header. To retire it, choose **Revoke** on the
+contact's **API tokens** tab. Revocation takes effect on the next request.
 
 ## Documentation
 

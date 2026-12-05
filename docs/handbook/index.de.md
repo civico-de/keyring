@@ -42,7 +42,7 @@ Geben Sie danach den Rollen, die mit Tokens arbeiten sollen, die Berechtigungen 
 1. Öffnen Sie den Kontakt und wechseln Sie in den Reiter **API tokens**.
 2. Klicken Sie auf **Issue a token**.
 3. Geben Sie eine Bezeichnung ein, die das Programm nennt, zum Beispiel „Outlook Laptop“.
-4. Wählen Sie ein Scope-Profil und einen Modus, siehe [Scopes](scopes.md).
+4. Wählen Sie ein Scope-Profil. Im Modus **Enforce** gelten die Berechtigungsgrenzen des Profils. Im Modus **Report only** behält der Token alle Rechte des Kontakts und protokolliert, was das Profil verweigern würde. Siehe [Scopes](scopes.md).
 5. Geben Sie bei Bedarf ein Ablaufdatum ein.
 6. Klicken Sie auf **Create token**.
 

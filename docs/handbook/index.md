@@ -40,7 +40,7 @@ Then grant the permissions below to the roles that should work with tokens.
 1. Open the contact and go to the **API tokens** tab.
 2. Click **Issue a token**.
 3. Enter a label that names the client, for example "Outlook laptop".
-4. Choose a scope profile and a mode, see [Scopes](scopes.md).
+4. Choose a scope profile. Select **Enforce** to apply its permission limits. **Report only** keeps the contact’s full permissions and logs what the profile would deny. See [Scopes](scopes.md).
 5. Optionally enter an expiry date.
 6. Click **Create token**.
 
