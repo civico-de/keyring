@@ -20,8 +20,6 @@ To discover which permissions a task needs, use **Report only** on a test site. 
 2. As an administrator, create a profile under **Administer → Keyring → Permission profiles**. Grant **manage own keyring tokens** to the roles that should issue tokens.
 3. In Standalone, open **My Account → API tokens**. On a CMS site, open the **API tokens** tab on your contact record. Choose **Issue a token**, select the profile and copy the token into your application when it appears. Keyring shows the secret only once.
 
-**Coming from an alpha release?** Version 0.1.0 requires a fresh installation and new tokens. Uninstalling the alpha deletes its tokens and denial history. [Installation notes](docs/handbook/index.md#install)
-
 ## Documentation
 
 | If you want to… | Read |

@@ -28,8 +28,6 @@ keyring braucht die Extensions authx, FormBuilder und SearchKit, die mit CiviCRM
 
 ## Installation
 
-Für den Wechsel von v0.1.0-alpha.4 oder älter benötigen Sie eine frische Keyring-Installation und müssen die Tokens neu ausstellen. Bei der Deinstallation der alten Version werden deren Token-Datensätze und die protokollierten Berechtigungsprüfungen gelöscht.
-
 Laden Sie das Release-Archiv von der [Release-Seite](https://github.com/civico-de/keyring/releases), entpacken Sie es in das Extension-Verzeichnis von CiviCRM und aktivieren Sie es:
 
 ```bash

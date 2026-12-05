@@ -28,8 +28,6 @@ keyring needs the extensions authx, FormBuilder and SearchKit, which ship with C
 
 ## Install
 
-Moving from v0.1.0-alpha.4 or earlier requires a fresh Keyring installation and reissuing the tokens. Uninstalling the old version deletes its token records and denial history.
-
 Download the release archive from the [releases page](https://github.com/civico-de/keyring/releases), unpack it into your CiviCRM extensions directory and enable it:
 
 ```bash
