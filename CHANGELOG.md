@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Tokens reference centrally managed permission profiles. Profile edits apply on the next authenticated request. Administrators can also assign individual permissions. API callers supply either `profileId` or an administrator-selected `permissions` list.
+
 - Manage personal tokens from My Account. Administrators can manage another user’s tokens from the User Accounts row actions. The contact tab defaults to off in Standalone and on in CMS integrations.
 
 - The manual lives in `docs/handbook/`. CiviCRM shows it with handbook 0.5.0 or newer.

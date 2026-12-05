@@ -5,24 +5,34 @@ declare(strict_types = 1);
 namespace Civi\Keyring;
 
 /**
- * The named permission lists an administrator offers when a token is issued.
- *
- * Stored as one JSON setting rather than an entity: it is a short, site-wide
- * mapping edited by hand a few times a year, and an entity would add a table,
- * an API and a screen for it.
+ * Validates profile names and permission lists and reads legacy settings during upgrade.
  */
 final class ScopeProfiles {
 
   public const SETTING = 'keyring_scope_profiles';
 
   /**
-   * @return array<string, list<string>>
+   * Offer registered permissions and keep previously configured extension permissions selectable.
    *
-   * @throws \Civi\Keyring\KeyringException
+   * @return array<string, string>
    */
-  public static function all(): array {
-    $raw = \Civi::settings()->get(self::SETTING);
-    return self::parse(is_string($raw) ? $raw : '');
+  public static function options(): array {
+    $options = array_map(
+      Value::str(...),
+      Value::row(\CRM_Core_SelectValues::permissions(NULL, ['include_disabled' => TRUE])),
+    );
+    $rows = \Civi\Api4\KeyringProfile::get(FALSE)
+      ->addSelect('permissions')
+      ->addWhere('domain_id', '=', \CRM_Core_BAO_Domain::getDomainID())
+      ->execute();
+    foreach ($rows as $row) {
+      foreach (Value::arrayField(Value::row($row), 'permissions') as $permission) {
+        $key = Value::str($permission);
+        $options[$key] ??= $key;
+      }
+    }
+    unset($options[Permissions::ALWAYS_IN_SCOPE], $options[Permissions::NEVER_IN_SCOPE]);
+    return $options;
   }
 
   /**
@@ -47,41 +57,16 @@ final class ScopeProfiles {
     return $profiles;
   }
 
-  /**
-   * Validation callback for the setting.
-   *
-   * CRM_Admin_Form_Generic shows the message of a CRM_Core_Exception and a
-   * generic string for anything else, so the domain error is translated at
-   * this boundary rather than upstream in the parser.
-   *
-   * @param mixed $value
-   *
-   * @throws \CRM_Core_Exception
-   */
-  public static function validateSetting(&$value): bool {
-    try {
-      self::parse(is_string($value) ? $value : '');
-    }
-    catch (KeyringException $e) {
-      throw new \CRM_Core_Exception($e->getMessage(), 0, [], $e);
-    }
-    return TRUE;
-  }
-
   private const SHAPE_ERROR = 'keyring: scope profiles must be a JSON object of name => list of permissions.';
 
-  /**
-   * Matches the `scope_profile` column, so a name that survives validation can
-   * always be stored on a token.
-   */
   public const MAX_NAME_LENGTH = 64;
 
   /**
    * @param mixed $name
    */
-  private static function name($name): string {
+  public static function name($name): string {
     if (!is_string($name) || trim($name) === '') {
-      throw new KeyringException(self::SHAPE_ERROR);
+      throw new KeyringException('Keyring: a permission profile needs a name.');
     }
     $name = trim($name);
     if (mb_strlen($name) > self::MAX_NAME_LENGTH) {
@@ -95,13 +80,29 @@ final class ScopeProfiles {
   }
 
   /**
+   * @return list<string>
+   */
+  public static function explicitPermissions(mixed $permissions): array {
+    if (!is_array($permissions) || !array_is_list($permissions)) {
+      throw new \CRM_Core_Exception('Keyring: permissions must be a list of permission names.');
+    }
+    return array_values(array_diff(
+      self::permissions('permissions', $permissions),
+      [
+        Permissions::NEVER_IN_SCOPE,
+        Permissions::ALWAYS_IN_SCOPE,
+      ],
+    ));
+  }
+
+  /**
    * @param mixed $permissions
    *
    * @return list<string>
    */
-  private static function permissions(string $name, $permissions): array {
+  public static function permissions(string $name, $permissions): array {
     if (!is_array($permissions)) {
-      throw new KeyringException(self::SHAPE_ERROR);
+      throw new KeyringException('Keyring: permissions must be a list of permission names.');
     }
     $clean = [];
     foreach ($permissions as $permission) {
@@ -111,9 +112,9 @@ final class ScopeProfiles {
         );
       }
       // A repeated permission is the same allowlist written twice.
-      $clean[trim($permission)] = TRUE;
+      $clean[] = trim($permission);
     }
-    return array_keys($clean);
+    return array_values(array_unique($clean));
   }
 
 }

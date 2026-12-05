@@ -45,20 +45,6 @@ class KeyringToken extends Generic\DAOEntity {
   }
 
   /**
-   * Profile names available when issuing a token.
-   */
-  public static function getScopeProfiles(bool $checkPermissions = TRUE): Generic\BasicGetAction {
-    $action = new Generic\BasicGetAction(static::getEntityName(), __FUNCTION__, static function (): array {
-      $records = [];
-      foreach (array_keys(\Civi\Keyring\ScopeProfiles::all()) as $name) {
-        $records[] = ['scope_profile' => $name];
-      }
-      return $records;
-    });
-    return $action->setCheckPermissions($checkPermissions);
-  }
-
-  /**
    * @return array<string, list<mixed>>
    */
   public static function permissions(): array {

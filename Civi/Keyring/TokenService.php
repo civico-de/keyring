@@ -82,9 +82,14 @@ final class TokenService {
     // this very token for permission.
     // ckconform-ignore raw-sql -- pre-authentication: APIv4 here is circular
     $dao = \CRM_Core_DAO::executeQuery(
-      'SELECT id, contact_id, scope, mode, expires_at, last_used_at, revoked_at
-         FROM civicrm_keyring_token WHERE token_hash = %1',
-      [1 => [self::hash($plaintext), 'String']],
+      'SELECT t.id, t.contact_id, CASE WHEN t.profile_id IS NULL THEN t.permissions ELSE p.permissions END AS scope,
+              t.mode, t.expires_at, t.last_used_at, t.revoked_at
+         FROM civicrm_keyring_token t
+         LEFT JOIN civicrm_keyring_profile p ON p.id = t.profile_id AND p.domain_id = t.domain_id
+        WHERE t.token_hash = %1 AND t.domain_id = %2
+          AND ((t.profile_id IS NULL AND t.permissions IS NOT NULL)
+               OR (p.id IS NOT NULL AND t.permissions IS NULL))',
+      [1 => [self::hash($plaintext), 'String'], 2 => [\CRM_Core_Config::domainID(), 'Integer']],
     );
     $rows = $dao instanceof \CRM_Core_DAO ? $dao->fetchAll() : [];
     if ($rows === []) {
@@ -132,9 +137,9 @@ final class TokenService {
   public static function decodeScope($raw): array {
     $decoded = $raw;
     if (is_string($raw)) {
-      $decoded = $raw === '' ? [] : json_decode($raw, TRUE);
+      $decoded = $raw === '' ? [] : json_decode($raw);
     }
-    if (!is_array($decoded)) {
+    if (!is_array($decoded) || !array_is_list($decoded)) {
       return [];
     }
     // A non-string entry is dropped, never stringified: an invented permission

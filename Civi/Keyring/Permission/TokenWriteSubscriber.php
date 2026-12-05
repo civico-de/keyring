@@ -11,20 +11,7 @@ use Civi\Keyring\KeyringException;
 use Civi\Keyring\Value;
 
 /**
- * The two rules every write to a token row obeys, whoever makes it.
- *
- * 1. The issuance fields never change — see ImmutableFields.
- * 2. `expires_at` is a date. An edit supplies `YYYY-MM-DD` and it is stored as
- *    the end of that day, exactly as `create` does — one definition of the
- *    column, not two. The DAO has already rewritten the value to `YmdHis` by
- *    the time this runs, so a date and midnight read the same here and both
- *    mean the day; any other time of day is refused.
- *
- * Enforced on `hook_civicrm_pre`, which every DAO write passes through, so both
- * hold for administrators and `checkPermissions => FALSE` callers too. The
- * immutable fields also carry `readonly` in the schema, but APIv4 reads that as
- * metadata for form builders and still writes them (measured on 6.17.3), so the
- * hook is the enforcement and `readonly` only keeps them off generated forms.
+ * Validates scope assignments, immutable issuance fields and expiry dates on DAO writes.
  */
 final class TokenWriteSubscriber extends AutoSubscriber {
 
@@ -38,10 +25,16 @@ final class TokenWriteSubscriber extends AutoSubscriber {
   public static function onPre(PreEvent $event): void {
     // Hook fields are ['op', 'objectName', 'id', 'params'].
     [$op, $entity, $id, $params] = $event->getHookValues();
-    if ($op !== 'edit' || $entity !== \Civi\Api4\KeyringToken::getEntityName() || !is_numeric($id)) {
+    if ($entity !== \Civi\Api4\KeyringToken::getEntityName()) {
       return;
     }
     $incoming = Value::row($params);
+    if ($op === 'create' || $op === 'edit') {
+      TokenScopeWrite::apply($event, $incoming);
+    }
+    if ($op !== 'edit' || !is_numeric($id)) {
+      return;
+    }
     if (array_key_exists('token_hash', $incoming)) {
       throw new \CRM_Core_Exception(ImmutableFields::refusal('token_hash'));
     }
@@ -88,11 +81,16 @@ final class TokenWriteSubscriber extends AutoSubscriber {
    * @return array<string, mixed>
    */
   private static function stored(int $id): array {
-    $rows = (array) \Civi\Api4\KeyringToken::get(FALSE)
-      ->addSelect('contact_id', 'token_prefix', 'created_id', 'created_date', 'expires_at')
+    $row = \Civi\Api4\KeyringToken::get(FALSE)
+      ->addSelect('domain_id', 'contact_id', 'token_prefix', 'created_id', 'created_date', 'expires_at')
       ->addWhere('id', '=', $id)
-      ->execute();
-    return Value::row($rows[0] ?? NULL);
+      ->addWhere('domain_id', '=', \CRM_Core_BAO_Domain::getDomainID())
+      ->execute()
+      ->first();
+    if ($row === NULL) {
+      throw new \CRM_Core_Exception('Keyring: token not found in this domain.');
+    }
+    return Value::row($row);
   }
 
 }

@@ -11,12 +11,12 @@ site_key_header() {
 # Prints "<id> <plaintext>".
 mint_token() {
   local contact="$1" mode="$2" expires="$3"; shift 3
-  local scope exp
-  scope="$(printf '%s\n' "$@" | python3 -c 'import json,sys; print(json.dumps([l.rstrip("\n") for l in sys.stdin if l.strip()]))')"
-  exp='null'
+  local permissions
+  permissions="$(python3 -c 'import json, sys; print(json.dumps(sys.argv[1:]))' "$@")" || return 1
+  local exp='null'
   [ -n "$expires" ] && exp="\"$expires\""
   cv api4 KeyringToken.create \
-    "{\"contactId\":$contact,\"label\":\"keyring-e2e\",\"scope\":$scope,\"mode\":\"$mode\",\"expiresAt\":$exp,\"checkPermissions\":false}" \
+    "{\"contactId\":$contact,\"label\":\"keyring-e2e\",\"permissions\":$permissions,\"mode\":\"$mode\",\"expiresAt\":$exp,\"checkPermissions\":false}" \
     | python3 -c 'import json,sys; row = json.load(sys.stdin)[0]; print(row["id"], row["token"])'
 }
 

@@ -21,7 +21,9 @@ return [
   // <keyring-tokens> in the Afform markup would never be compiled.
   'exports' => [
     'keyring-tokens' => 'E',
+    'keyring-profile-submit' => 'E',
   ],
+  'permissions' => ['administer keyring tokens'],
   'requires' => [
     'crmUi',
     'crmUtil',

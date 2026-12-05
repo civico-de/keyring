@@ -45,3 +45,9 @@
   border: 1px solid #7a1c1c;
   padding: 0.5rem;
 }
+
+#keyring-source,
+#keyring-mode {
+  width: auto;
+  max-width: 100%;
+}

@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Civi\Keyring;
 
 use Civi\Api4\KeyringDenial;
+use Civi\Api4\KeyringProfile;
 use Civi\Api4\KeyringToken;
 use Civi\Authx\CheckCredentialEvent;
 use Civi\Keyring\Authx\TokenSubscriber;
@@ -84,53 +85,143 @@ final class TokenHeadlessTest extends TestCase implements HeadlessInterface, Tra
     self::assertSame(['id'], array_keys($explicit));
   }
 
-  public function testWildcardPermissionIsStrippedOnSave(): void {
+  public function testProfileEnforcesAuthenticationAndWildcardRules(): void {
     $created = $this->mint(['access CiviCRM', Permissions::NEVER_IN_SCOPE]);
-    self::assertNotContains(Permissions::NEVER_IN_SCOPE, $created['scope']);
+    $this->check($created['token']);
+    self::assertTrue(TokenContext::allows(Permissions::ALWAYS_IN_SCOPE));
+    self::assertFalse(TokenContext::allows(Permissions::NEVER_IN_SCOPE));
   }
 
-  public function testGuardPermissionIsAddedOnSave(): void {
-    $created = $this->mint([]);
-    self::assertContains(Permissions::ALWAYS_IN_SCOPE, $created['scope']);
-  }
-
-  public function testCreateRefusesAnUnknownScopeProfile(): void {
-    $this->expectExceptionMessageMatches('/unknown scope profile/');
+  public function testCreateRefusesAnUnknownProfile(): void {
+    $profileId = $this->profile([]);
+    KeyringProfile::delete(FALSE)->addWhere('id', '=', $profileId)->execute();
+    $this->expectException(\CRM_Core_Exception::class);
     KeyringToken::create(FALSE)
       ->setContactId($this->contactId)
-      ->setLabel('nope')
-      ->setScopeProfile('does-not-exist')
+      ->setLabel('unknown profile')
+      ->setProfileId($profileId)
       ->execute();
   }
 
-  public function testCreateRefusesBothScopeAndProfile(): void {
-    $this->expectExceptionMessageMatches('/not both/');
+  public function testCreateRequiresAPermissionSource(): void {
+    $this->expectException(\CRM_Core_Exception::class);
+    KeyringToken::create(FALSE)->setContactId($this->contactId)->setLabel('missing profile')->execute();
+  }
+
+  public function testCreateRefusesTwoPermissionSources(): void {
+    $this->expectException(\CRM_Core_Exception::class);
     KeyringToken::create(FALSE)
       ->setContactId($this->contactId)
-      ->setLabel('nope')
-      ->setScope(['access CiviCRM'])
-      ->setScopeProfile('empty')
+      ->setLabel('Ambiguous scope')
+      ->setPermissions([])
+      ->setProfileId($this->profile([]))
       ->execute();
   }
 
-  public function testCreateRefusesWithoutAScope(): void {
-    $this->expectExceptionMessageMatches('/scope or scopeProfile is required/');
-    KeyringToken::create(FALSE)->setContactId($this->contactId)->setLabel('nope')->execute();
-  }
-
-  public function testCreateAcceptsAConfiguredScopeProfile(): void {
-    \Civi::settings()->set(
-      ScopeProfiles::SETTING,
-      '{"addin": ["access CiviCRM", "access AJAX API"]}',
+  public function testAnAdministratorCanSwitchThePermissionSourceInBothDirections(): void {
+    $issue = $this->mint(['view all contacts']);
+    $this->grantEverything();
+    $update = static fn () => KeyringToken::update(TRUE)->addWhere('id', '=', $issue['id']);
+    $update()->addValue('permissions', ['access CiviCRM', Permissions::NEVER_IN_SCOPE])->execute();
+    self::assertSame(['access CiviCRM'], TokenService::lookup($issue['token'])['scope']);
+    self::assertSame(
+      0,
+      KeyringProfile::getUsage(FALSE)->setProfileId($issue['profile_id'])->execute()->single()['total'],
     );
-    $created = KeyringToken::create(FALSE)
+    $update()->addValue('profile_id', NULL)->addValue('permissions', [])->execute();
+    self::assertSame([], TokenService::lookup($issue['token'])['scope']);
+    $update()->addValue('profile_id', $issue['profile_id'])->addValue('permissions', NULL)->execute();
+    self::assertSame(['view all contacts'], TokenService::lookup($issue['token'])['scope']);
+    self::assertSame(
+      1,
+      KeyringProfile::getUsage(FALSE)->setProfileId($issue['profile_id'])->execute()->single()['total'],
+    );
+  }
+
+  public function testUpdateRefusesTwoPermissionSources(): void {
+    $issue = $this->mint(['access CiviCRM']);
+    $this->expectException(\CRM_Core_Exception::class);
+    KeyringToken::update(FALSE)
+      ->addWhere('id', '=', $issue['id'])
+      ->addValue('profile_id', $issue['profile_id'])
+      ->addValue('permissions', ['view all contacts'])
+      ->execute();
+  }
+
+  public function testSharedProfileChangesAtNextAuthentication(): void {
+    $first = $this->mint(['view all contacts']);
+    $second = KeyringToken::create(FALSE)
       ->setContactId($this->contactId)
-      ->setLabel('from profile')
-      ->setScopeProfile('addin')
+      ->setLabel('second integration')
+      ->setProfileId($first['profile_id'])
+      ->setMode('report')
       ->execute()
       ->single();
-    self::assertSame('addin', $created['scope_profile']);
-    self::assertContains('access AJAX API', $created['scope']);
+    $this->check($first['token']);
+    self::assertTrue(TokenContext::allows('view all contacts'));
+
+    KeyringProfile::update(FALSE)
+      ->addWhere('id', '=', $first['profile_id'])
+      ->addValue('name', 'Updated integration profile')
+      ->addValue('permissions', ['access CiviCRM'])
+      ->execute();
+    foreach ([$first, $second] as $token) {
+      TokenContext::reset();
+      $this->check($token['token']);
+      self::assertSame($token['mode'], TokenContext::mode());
+      self::assertTrue(TokenContext::allows('access CiviCRM'));
+      self::assertFalse(TokenContext::allows('view all contacts'));
+    }
+    self::assertArrayNotHasKey('scope', $first);
+    self::assertSame(
+      'Updated integration profile',
+      KeyringToken::get(FALSE)
+        ->addWhere('id', '=', $first['id'])
+        ->addSelect('profile_id.name')
+        ->execute()
+        ->single()['profile_id.name'],
+    );
+  }
+
+  public function testReassignmentLeavesOtherTokensOnTheirProfile(): void {
+    $first = $this->mint(['access CiviCRM']);
+    $other = $this->mint(['view all contacts']);
+    KeyringToken::update(FALSE)
+      ->addWhere('id', '=', $first['id'])
+      ->addValue('profile_id', $other['profile_id'])
+      ->execute();
+    $this->check($first['token']);
+    self::assertTrue(TokenContext::allows('view all contacts'));
+    self::assertFalse(TokenContext::allows('access CiviCRM'));
+    KeyringProfile::delete(FALSE)->addWhere('id', '=', $first['profile_id'])->execute();
+    TokenContext::reset();
+    $this->check($other['token']);
+    self::assertTrue(TokenContext::allows('view all contacts'));
+  }
+
+  public function testProfileUsageCountsOnlyActiveTokensAsAffected(): void {
+    $active = $this->mint(['access CiviCRM']);
+    $issue = static fn (): int => (int) KeyringToken::create(FALSE)
+      ->setContactId($active['contact_id'])
+      ->setProfileId($active['profile_id'])
+      ->setLabel('shared profile')
+      ->execute()
+      ->single()['id'];
+    $revoked = $issue();
+    KeyringToken::revoke(FALSE)->addWhere('id', '=', $revoked)->execute();
+    $expiring = $issue();
+    KeyringToken::update(FALSE)->addWhere('id', '=', $expiring)->addValue('expires_at', date('Y-m-d'))->execute();
+    \CRM_Utils_Time::setTime('+2 days');
+    $usage = KeyringProfile::getUsage(FALSE)->setProfileId($active['profile_id'])->execute()->single();
+    self::assertSame(1, $usage['active']);
+    self::assertEquals(3, $usage['total']);
+  }
+
+  public function testRevokedTokenStillReferencesItsProfile(): void {
+    $token = $this->mint([]);
+    KeyringToken::revoke(FALSE)->addWhere('id', '=', $token['id'])->execute();
+    $this->expectException(\CRM_Core_Exception::class);
+    KeyringProfile::delete(FALSE)->addWhere('id', '=', $token['profile_id'])->execute();
   }
 
   // ── authentication ─────────────────────────────────────────────────────
@@ -552,12 +643,23 @@ final class TokenHeadlessTest extends TestCase implements HeadlessInterface, Tra
     $action = KeyringToken::create(FALSE)
       ->setContactId($this->contactId)
       ->setLabel('headless')
-      ->setScope($scope)
+      ->setProfileId($this->profile($scope))
       ->setMode($mode);
     if ($expiresAt !== NULL) {
       $action->setExpiresAt($expiresAt);
     }
     return $action->execute()->single();
+  }
+
+  /**
+   * @param list<string> $permissions
+   */
+  private function profile(array $permissions): int {
+    return (int) KeyringProfile::create(FALSE)
+      ->addValue('name', 'Fixture ' . bin2hex(random_bytes(6)))
+      ->addValue('permissions', $permissions)
+      ->execute()
+      ->single()['id'];
   }
 
   private function check(string $plaintext): CheckCredentialEvent {

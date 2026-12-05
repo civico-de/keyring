@@ -76,9 +76,10 @@ final class ScopeProfilesTest extends TestCase {
     ScopeProfiles::parse('{"   ": []}');
   }
 
-  public function testValidationCallbackAcceptsValidJson(): void {
-    $value = '{"empty": []}';
-    self::assertTrue(ScopeProfiles::validateSetting($value));
+  public function testProfilePermissionListValidatesNamesAtWriteTime(): void {
+    self::assertSame(['view all contacts'], ScopeProfiles::permissions('lookup', [' view all contacts ']));
+    $this->expectException(KeyringException::class);
+    ScopeProfiles::permissions('lookup', [NULL]);
   }
 
 }

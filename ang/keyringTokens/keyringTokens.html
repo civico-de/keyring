@@ -20,37 +20,55 @@
 
   <p ng-if="$ctrl.ownerId > 0">
     <button type="button" class="btn btn-primary" ng-click="$ctrl.toggleForm()"
-            aria-expanded="{{ $ctrl.showForm }}" aria-controls="keyring-issue-form">
+            aria-expanded="{{ $ctrl.showForm && !$ctrl.editing }}" aria-controls="keyring-issue-form">
       <i class="crm-i fa-plus" aria-hidden="true"></i> {{:: $ctrl.ts('Issue a token') }}
     </button>
   </p>
 
   <ng-form id="keyring-issue-form" ng-if="$ctrl.showForm" role="group"
-           aria-label="{{:: $ctrl.ts('Issue a token') }}" ng-keydown="$ctrl.onIssueKey($event)">
-    <div class="form-group">
+           aria-label="{{ $ctrl.editing ? $ctrl.ts('Edit token permissions') : $ctrl.ts('Issue a token') }}" ng-keydown="$ctrl.onIssueKey($event)">
+    <h4 ng-if="$ctrl.editing">{{ $ctrl.ts('Edit permissions for %1', {1: $ctrl.editing.label}) }}</h4>
+    <div class="form-group" ng-if="!$ctrl.editing">
       <label for="keyring-label">{{:: $ctrl.ts('Label') }}</label>
       <input id="keyring-label" class="form-control" type="text" required
              ng-model="$ctrl.form.label" />
     </div>
-    <div class="form-group">
-      <label for="keyring-profile">{{:: $ctrl.ts('Scope profile') }}</label>
-      <select id="keyring-profile" class="form-control" required ng-model="$ctrl.form.scopeProfile"
-              ng-options="name as name for name in $ctrl.profiles"
+    <div class="form-group" ng-if="$ctrl.canAdminister">
+      <label for="keyring-source">{{:: $ctrl.ts('Permission source') }}</label>
+      <select id="keyring-source" class="form-control" ng-model="$ctrl.form.source">
+        <option value="profile">{{:: $ctrl.ts('Shared profile') }}</option>
+        <option value="direct">{{:: $ctrl.ts('Individual permissions') }}</option>
+      </select>
+    </div>
+    <div class="form-group" ng-if="$ctrl.form.source === 'profile'">
+      <label for="keyring-profile">{{:: $ctrl.ts('Permission profile') }}</label>
+      <select id="keyring-profile" class="form-control" required ng-model="$ctrl.form.profileId"
+              ng-options="profile.id as profile.name for profile in $ctrl.profiles"
               aria-describedby="keyring-profile-help">
         <option value="">{{:: $ctrl.ts('- select -') }}</option>
       </select>
       <p id="keyring-profile-help" class="description">
-        {{:: $ctrl.ts('Profiles are configured under Administer - keyring settings. Derive a new one by issuing a token in report mode and reading what it was denied.') }}
+        {{:: $ctrl.ts('The token uses this profile’s current permissions on every request.') }}
       </p>
     </div>
-    <div class="form-group">
+    <!-- Select2 reads its options at initialization. Recreate it for each token’s saved permissions. -->
+    <div class="form-group" ng-if="$ctrl.form.source === 'direct' && $ctrl.canAdminister"
+         ng-repeat="options in ($ctrl.availablePermissions ? [$ctrl.availablePermissions] : []) track by $ctrl.editing.id">
+      <label for="keyring-permissions">{{:: $ctrl.ts('Individual permissions') }}</label>
+      <input id="keyring-permissions" class="form-control"
+             ng-model="$ctrl.form.permissions" ng-list="&#1;"
+             crm-ui-select="{multiple: true, separator: '\u0001', data: options, placeholder: $ctrl.ts('Select permissions')}"
+             aria-describedby="keyring-permissions-help" />
+      <p class="description" id="keyring-permissions-help">{{:: $ctrl.ts('These permissions apply only to this token.') }}</p>
+    </div>
+    <div class="form-group" ng-if="!$ctrl.editing">
       <label for="keyring-mode">{{:: $ctrl.ts('Mode') }}</label>
       <select id="keyring-mode" class="form-control" ng-model="$ctrl.form.mode">
         <option value="report">{{:: $ctrl.ts('Report only - deny nothing, record what the scope would refuse') }}</option>
         <option value="enforce">{{:: $ctrl.ts('Enforce - refuse anything outside the scope') }}</option>
       </select>
     </div>
-    <div class="form-group">
+    <div class="form-group" ng-if="!$ctrl.editing">
       <label for="keyring-expires">{{:: $ctrl.ts('Expires (optional)') }}</label>
       <input id="keyring-expires" class="form-control" type="date" ng-model="$ctrl.form.expiresAt"
              aria-describedby="keyring-expires-help" />
@@ -58,11 +76,13 @@
         {{:: $ctrl.ts('The last day the token works; it stays valid to the end of that day.') }}
       </p>
     </div>
-    <button type="button" class="btn btn-primary" ng-click="$ctrl.issue()"
-            ng-disabled="$ctrl.issuing || !$ctrl.form.label || !$ctrl.form.scopeProfile">
+    <button type="button" class="btn btn-primary" ng-if="!$ctrl.editing" ng-click="$ctrl.issue()"
+            ng-disabled="$ctrl.issuing || !$ctrl.form.label || !$ctrl.validScope()">
       {{:: $ctrl.ts('Create token') }}
     </button>
-    <button type="button" class="btn btn-secondary" ng-click="$ctrl.toggleForm()">
+    <button type="button" class="btn btn-primary" ng-if="$ctrl.editing" ng-click="$ctrl.saveScope()"
+            ng-disabled="$ctrl.issuing || !$ctrl.validScope()">{{:: $ctrl.ts('Save permissions') }}</button>
+    <button type="button" class="btn btn-secondary" ng-click="$ctrl.closeForm()">
       {{:: $ctrl.ts('Cancel') }}
     </button>
   </ng-form>
@@ -76,7 +96,7 @@
       <tr>
         <th scope="col">{{:: $ctrl.ts('Label') }}</th>
         <th scope="col">{{:: $ctrl.ts('Prefix') }}</th>
-        <th scope="col">{{:: $ctrl.ts('Scope') }}</th>
+        <th scope="col">{{:: $ctrl.ts('Permissions') }}</th>
         <th scope="col">{{:: $ctrl.ts('Mode') }}</th>
         <th scope="col">{{:: $ctrl.ts('Expires') }}</th>
         <th scope="col">{{:: $ctrl.ts('Last used') }}</th>
@@ -88,7 +108,7 @@
       <tr ng-repeat="token in $ctrl.tokens">
         <td>{{ token.label }}</td>
         <td><code>{{ token.token_prefix }}</code></td>
-        <td>{{ $ctrl.scopeSummary(token) }}</td>
+        <td>{{ token.profile_id ? token['profile_id.name'] : $ctrl.ts('Individual permissions') }}</td>
         <td>{{ token['mode:label'] }}</td>
         <td>{{ $ctrl.expiryDate(token) || $ctrl.ts('never') }}</td>
         <td>{{ token.last_used_at || $ctrl.ts('never') }}</td>
@@ -103,6 +123,10 @@
           </span>
         </td>
         <td>
+          <button type="button" class="btn btn-secondary" ng-if="$ctrl.canAdminister"
+                  ng-click="$ctrl.editPermissions(token)" aria-label="{{ $ctrl.ts('Edit permissions for %1', {1: token.label}) }}">
+            {{:: $ctrl.ts('Edit permissions') }}
+          </button>
           <button type="button" class="btn btn-secondary" ng-if="!token.revoked_at"
                   ng-click="$ctrl.revoke(token)"
                   aria-label="{{ $ctrl.ts('Revoke token %1', {1: token.label}) }}">

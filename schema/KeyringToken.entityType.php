@@ -2,6 +2,28 @@
 
 declare(strict_types = 1);
 
+$scopeFields = static fn () => [
+  'profile_id' => [
+    'title' => 'Permission profile',
+    'sql_type' => 'int unsigned',
+    'input_type' => 'EntityRef',
+    'entity_reference' => [
+      'entity' => 'KeyringProfile',
+      'key' => 'id',
+      'on_delete' => 'RESTRICT',
+    ],
+  ],
+  'permissions' => [
+    'title' => 'Permissions',
+    'sql_type' => 'text',
+    'input_type' => 'Select',
+    'serialize' => CRM_Core_DAO::SERIALIZE_JSON,
+    'pseudoconstant' => [
+      'callback' => ['Civi\Keyring\ScopeProfiles', 'options'],
+    ],
+  ],
+];
+
 /**
  * A scoped, revocable API token belonging to one contact. The plaintext is
  * never stored; only its unsalted SHA-256 digest and a display prefix.
@@ -24,6 +46,19 @@ return [
       'required' => TRUE,
       'primary_key' => TRUE,
       'auto_increment' => TRUE,
+    ],
+    'domain_id' => [
+      'title' => 'Domain',
+      'sql_type' => 'int unsigned',
+      'input_type' => 'EntityRef',
+      'required' => TRUE,
+      'readonly' => TRUE,
+      'default_callback' => ['CRM_Core_BAO_Domain', 'getDomainID'],
+      'entity_reference' => [
+        'entity' => 'Domain',
+        'key' => 'id',
+        'on_delete' => 'CASCADE',
+      ],
     ],
     'contact_id' => [
       'title' => 'Contact',
@@ -62,19 +97,7 @@ return [
       'readonly' => TRUE,
       'description' => 'First characters of the token, for display and audit.',
     ],
-    'scope' => [
-      'title' => 'Scope',
-      'sql_type' => 'text',
-      'input_type' => 'Text',
-      'description' => 'Allowlist of permission strings.',
-      'serialize' => CRM_Core_DAO::SERIALIZE_JSON,
-    ],
-    'scope_profile' => [
-      'title' => 'Scope profile',
-      'sql_type' => 'varchar(64)',
-      'input_type' => 'Text',
-      'description' => 'Name of the profile the scope came from, if any.',
-    ],
+    ...$scopeFields(),
     'mode' => [
       'title' => 'Mode',
       'sql_type' => 'varchar(16)',

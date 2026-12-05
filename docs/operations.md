@@ -3,6 +3,8 @@
 Everything here is a supported path through the UI or APIv4. Nothing needs
 database access.
 
+For an existing installation, see [Upgrading to referenced permission profiles](profile-migration.md).
+
 ## What the client must send
 
 ```
@@ -38,13 +40,13 @@ Through APIv4:
 \Civi\Api4\KeyringToken::create()
   ->setContactId($contactId)
   ->setLabel('Outlook laptop')
-  ->setScopeProfile('addin')     // or ->setScope(['access CiviCRM', …])
+  ->setProfileId($profileId)
   ->setMode('report')
   ->execute()->single()['token'];
 ```
 
-`scope` and `scopeProfile` are mutually exclusive and one of them is required —
-there is no default scope. Two permissions are handled for you: `authenticate
+Supply the ID of an existing profile. With `administer keyring tokens`, you can select rights for this token by calling `setPermissions(['access CiviCRM'])` in place of `setProfileId($profileId)`. An empty list is a valid direct selection. To find it, select `id` and `name` from
+`KeyringProfile.get` in the current domain. Two permissions are handled for you: `authenticate
 with api key` is always added, `all CiviCRM permissions and ACLs` is always
 removed.
 
@@ -65,22 +67,12 @@ answers. Derive it instead:
    `(token, permission, request path)` with a hit count; sort by hits and read
    from the top. A permission with a handful of hits from one path is as real as
    one with thousands.
-4. Add the permissions to a profile under **Administer → keyring → Settings**,
-   a JSON object of profile name to list of permissions:
+4. Open **Administer → Keyring → Permission profiles**, select the permissions
+   and check how many active tokens use the profile before saving. An edit
+   affects all assigned tokens on their next request.
+5. Switch the integration token to **Enforce** once its permissions have been verified.
 
-   ```json
-   {
-     "empty": [],
-     "addin": ["access CiviCRM", "access AJAX API", "view all contacts", "edit all contacts", "add contacts", "view all activities"]
-   }
-   ```
-
-   Malformed JSON is rejected on save with the reason.
-5. Issue a fresh token on the new profile in **enforce** mode and revoke the
-   report-mode one. Switching an existing token's mode works too, but a new
-   token proves the profile from scratch.
-
-Two things do not show up as denials:
+Two permissions have special handling:
 
 - **Afform pages** are additionally gated by a synthetic `@afform:<form name>`
   permission. It appears in the denial list like any other; add it verbatim.
@@ -139,8 +131,8 @@ for the translated text. It is read-only and cannot be set.
 
 ## What an administrator may change
 
-`label`, `scope`, `mode` and `expires_at` (as a date, see above). Fixed at issue and refused on every
-write path, `checkPermissions => FALSE` included: `contact_id` (the identity the
+`label`, `profile_id` or `permissions`, `mode` and `expires_at` (as a date, see above). Fixed at issue and refused on every
+write path, `checkPermissions => FALSE` included: `domain_id`, `contact_id` (the identity the
 token authenticates as), `token_hash`, `token_prefix`, `created_id` and
 `created_date`. Reissue rather than edit.
 

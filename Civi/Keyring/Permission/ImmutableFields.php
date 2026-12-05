@@ -20,7 +20,7 @@ final class ImmutableFields {
    * Fields fixed at issue. `created_date` is compared as an instant, so a
    * differently formatted spelling of the same moment is not a change.
    */
-  public const NAMES = ['contact_id', 'token_prefix', 'created_id', 'created_date'];
+  public const NAMES = ['domain_id', 'contact_id', 'token_prefix', 'created_id', 'created_date'];
 
   private const TIMESTAMP_FIELD = 'created_date';
 

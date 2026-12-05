@@ -9,7 +9,6 @@ use Civi\Api4\Generic\Result;
 use Civi\API\Exception\UnauthorizedException;
 use Civi\Keyring\Expiry;
 use Civi\Keyring\Permissions;
-use Civi\Keyring\ScopeService;
 use Civi\Keyring\TokenService;
 use Civi\Keyring\Value;
 
@@ -18,8 +17,8 @@ use Civi\Keyring\Value;
  *
  * @method $this setContactId(int $contactId)
  * @method $this setLabel(string $label)
- * @method $this setScope(array<int, string> $scope)
- * @method $this setScopeProfile(string $scopeProfile)
+ * @method $this setProfileId(int $profileId)
+ * @method $this setPermissions(array<int, string> $permissions)
  * @method $this setMode(string $mode)
  * @method $this setExpiresAt(string $expiresAt)
  */
@@ -41,22 +40,17 @@ final class Create extends AbstractAction {
   protected ?string $label = NULL;
 
   /**
-   * Hand-built permission allowlist. Mutually exclusive with scopeProfile.
-   *
-   * Core's ValidateFieldsSubscriber reads this docblock and understands only
-   * array|bool|string|object|int|float|mixed; phpstan gets the precise type.
+   * @var int|null
+   */
+  protected ?int $profileId = NULL;
+
+  /**
+   * Permissions specific to this token, including an explicitly empty list.
    *
    * @var array|null
    * @phpstan-var list<string>|null
    */
-  protected ?array $scope = NULL;
-
-  /**
-   * Name of a configured scope profile. Mutually exclusive with scope.
-   *
-   * @var string|null
-   */
-  protected ?string $scopeProfile = NULL;
+  protected ?array $permissions = NULL;
 
   /**
    * `report` records what the scope would have denied; `enforce` denies it.
@@ -79,7 +73,9 @@ final class Create extends AbstractAction {
       $this->assertMayIssueFor($contactId);
     }
 
-    $scope = ScopeService::normalize(ScopeService::resolve($this->scope, $this->scopeProfile));
+    if (($this->profileId === NULL) === ($this->permissions === NULL)) {
+      throw new \CRM_Core_Exception('Keyring: choose exactly one of profileId or permissions.');
+    }
     $plaintext = TokenService::generate();
 
     // The generic save, unchecked: `token_hash` is denied to every permissioned
@@ -91,8 +87,7 @@ final class Create extends AbstractAction {
           'label' => $label,
           'token_hash' => TokenService::hash($plaintext),
           'token_prefix' => TokenService::displayPrefix($plaintext),
-          'scope' => $scope,
-          'scope_profile' => $this->scopeProfile,
+          ...($this->profileId !== NULL ? ['profile_id' => $this->profileId] : ['permissions' => $this->permissions]),
           'mode' => $this->mode,
           'expires_at' => $expiresAt,
           'created_id' => \CRM_Core_Session::getLoggedInContactID() ?: NULL,
@@ -106,8 +101,7 @@ final class Create extends AbstractAction {
       'contact_id' => $contactId,
       'label' => $label,
       'token_prefix' => TokenService::displayPrefix($plaintext),
-      'scope' => $scope,
-      'scope_profile' => $this->scopeProfile,
+      'profile_id' => $this->profileId,
       'mode' => $this->mode,
       'expires_at' => $expiresAt,
       'state' => Expiry::state($expiresAt, NULL, \CRM_Utils_Time::time()),
@@ -138,6 +132,9 @@ final class Create extends AbstractAction {
   private function assertMayIssueFor(int $contactId): void {
     if (\CRM_Core_Permission::check(Permissions::ADMINISTER)) {
       return;
+    }
+    if ($this->permissions !== NULL) {
+      throw new UnauthorizedException('Keyring: only token administrators may choose individual permissions.');
     }
     $own = (int) (\CRM_Core_Session::getLoggedInContactID() ?: 0);
     if ($own === 0 || $own !== $contactId) {

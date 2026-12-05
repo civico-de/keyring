@@ -56,6 +56,8 @@ final class TokenServiceTest extends TestCase {
     self::assertSame([], TokenService::decodeScope(NULL));
     self::assertSame([], TokenService::decodeScope(''));
     self::assertSame([], TokenService::decodeScope('not json'));
+    self::assertSame([], TokenService::decodeScope('{"0":"view all contacts"}'));
+    self::assertSame([], TokenService::decodeScope(['name' => 'view all contacts']));
     // A malformed entry is dropped rather than turned into a stringified one:
     // an invented permission name is worse than a missing one.
     self::assertSame(['a'], TokenService::decodeScope('["a",17]'));

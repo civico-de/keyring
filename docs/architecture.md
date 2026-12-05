@@ -28,8 +28,9 @@ One table, `civicrm_keyring_token`, in `schema/KeyringToken.entityType.php`.
 | `label` | varchar(128) | required; "Outlook laptop", shown in the UI |
 | `token_hash` | varchar(64) | `hash('sha256', $plaintext)`, unique index |
 | `token_prefix` | varchar(16) | `kr_` + first 6 random chars, for display and for the audit log |
-| `scope` | text (JSON) | allowlist of permission strings |
-| `scope_profile` | varchar(64), null | name of the profile the scope came from, or NULL for a hand-built scope |
+| `domain_id` | required FK to Domain | domain that owns the token |
+| `profile_id` | optional FK to KeyringProfile | shared profile used on each request |
+| `permissions` | optional permission list | token-specific rights when a Keyring administrator chooses them directly |
 | `mode` | varchar(16) | `report` or `enforce` |
 | `expires_at` | datetime, null | end of the last valid day; NULL = no expiry |
 | `last_used_at` | datetime, null | |
@@ -285,13 +286,13 @@ Two further layers close the same door from the other side:
 - `hook_civicrm_pre` (`TokenWriteSubscriber`, with the field rule in
   `ImmutableFields`) makes the issuance fields immutable for *everybody*,
   administrators and `checkPermissions => FALSE` callers included:
-  `contact_id`, because it is the identity the token authenticates as, and
+  `domain_id` fixes the CiviCRM domain, `contact_id` the identity the token authenticates as, and
   `token_hash`, `token_prefix`, `created_id`, `created_date`, because they are
   the audit trail. The same fields carry `readonly` in the schema, but APIv4
   reads that as metadata for form builders and still writes them — measured on
   6.17.3, an `update` naming a `readonly` column succeeded — so the hook is the
   enforcement and `readonly` only keeps the fields off generated forms.
-  Everything else on the row (`label`, `scope`, `mode`, `expires_at`) stays
+  Everything else on the row (`label`, `profile_id` or `permissions`, `mode`, `expires_at`) stays
   editable by an administrator.
 
 The `civi.api4.authorizeRecord` listener judges `AuthorizeRecordEvent::getUserID()`,
@@ -303,14 +304,10 @@ the service.
 
 ## Scope profiles
 
-A setting `keyring_scope_profiles`, a map of name → list of permissions,
-editable through a SearchKit/Afform screen. Shipped with **one** entry,
-`empty`, holding no permissions. No guessed profile for the add-in: the
-measurement showed one APIv3 `Contact.get` touching ten distinct permissions,
-several of them incidental (`skip IDS check`, `edit api keys`), and a profile
-invented from that list would be wrong in a way nobody would notice. The
-add-in's profile is the first artefact report mode produces on the client's
-own traffic.
+Each domain has named `KeyringProfile` records. A token either references a profile by ID or has an administrator-selected permission list. Authentication reads the active source and keeps them in
+the request context for the duration of the request. The foreign key restricts
+deletion while any token references the profile. See [Profile migration](profile-migration.md)
+for the mapping from legacy token snapshots.
 
 ## Account screens
 
@@ -318,7 +315,7 @@ My Account links to the signed-in contact’s token manager. User Accounts links
 administrators to a selected account. The optional contact summary tab uses the
 contact ID from the Afform placement. The domain setting `keyring_show_contact_tab`
 defaults to false in Standalone and true in CMS integrations. It controls only this tab. All three views use the same component to list
-the owner’s tokens: label, prefix, scope profile or permission count, mode, expiry (the
+the owner’s tokens: label, prefix, permission profile, mode, expiry (the
 date, not the stored end-of-day timestamp), last use, and the server-computed
 `state`. Actions: create (plaintext shown once, in a dismissible block with
 a copy button) and revoke (confirm dialog).
@@ -390,9 +387,8 @@ expired-token failure, plus the attribution assertions from
    not run on current CiviCRM. The e2e suite's add-in-shaped curl therefore
    sends the header, and one negative test proves the URL form is refused.
 2. **Scope granularity** is permission strings only. No per-entity allowlist.
-   A profile name is at most 64 characters — the width of the `scope_profile`
-   column — its permissions are non-empty strings, and repetitions are
-   normalised away on parse.
+   Each profile belongs to a domain and has a name of at most 64 characters.
+
 3. **Who may issue tokens:** both. `manage own keyring tokens` for the person
    themselves, `administer keyring tokens` for administrators.
 
@@ -412,13 +408,9 @@ running stack.
    the bytes came from — and the e2e suite proves all four cases (header and
    xheader accepted, legacyrest and param refused with the header named).
 
-2. **The scope profile screen is core's settings form, not Afform.** Afform has
-   no `Setting` entity (`cv api4 Entity.get +w name=Setting` returns an
-   `AbstractEntity` with no Afform binding), so a name→permissions map cannot be
-   bound to an `af-field`. The setting is rendered by core's
-   `CRM_Admin_Form_Generic` at `civicrm/admin/setting/keyring`, with a
-   `validate_callback` that refuses malformed JSON with its own message. No form
-   code is written by this extension.
+2. **Profile management uses the KeyringProfile API.** Token holders select a
+   profile by ID at issue. Administrators maintain its permissions and can
+   reassign tokens or select token-specific permissions without reissuing credentials.
 
 3. **The account screens share a custom Angular component.**
    The accessibility requirement is a per-row `<button>` whose accessible

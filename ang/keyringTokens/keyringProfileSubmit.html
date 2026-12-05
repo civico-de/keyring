@@ -1,0 +1,8 @@
+<p ng-if="$ctrl.profileId" role="status" aria-live="polite">
+  <span ng-if="$ctrl.usage">{{ $ctrl.ts('Active tokens using this profile: %1. Permission changes apply on their next request.', {1: $ctrl.usage.active}) }}</span>
+  <span ng-if="$ctrl.usage.total > $ctrl.usage.active">{{ $ctrl.ts('This profile also has expired or revoked tokens. Reassign all %1 tokens before deleting it.', {1: $ctrl.usage.total}) }}</span>
+  <span ng-if="!$ctrl.usage && !$ctrl.error">{{:: $ctrl.ts('Counting active tokens…') }}</span>
+</p>
+<p ng-if="$ctrl.error" role="alert">{{ $ctrl.error }}</p>
+<button type="button" class="af-button btn btn-primary" crm-icon="fa-check"
+        ng-click="$ctrl.onSave()" ng-disabled="$ctrl.profileId && !$ctrl.usage">{{:: $ctrl.ts('Save profile') }}</button>

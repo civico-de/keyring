@@ -4,6 +4,10 @@ declare(strict_types = 1);
 
 namespace Civi\Keyring;
 
+use Civi\Api4\ACL;
+use Civi\Api4\Contact;
+use Civi\Api4\Group;
+use Civi\Api4\GroupContact;
 use Civi\Test\HeadlessInterface;
 use Civi\Test\TransactionalInterface;
 use PHPUnit\Framework\TestCase;
@@ -54,6 +58,54 @@ final class ScopeHeadlessTest extends TestCase implements HeadlessInterface, Tra
     $this->holdWithScope(['edit all contacts'], ['view all contacts']);
     self::assertTrue(\CRM_Core_Permission::check('view all contacts'));
     self::assertFalse(\CRM_Core_Permission::check('edit all contacts'));
+  }
+
+  public function testContactGroupAclStillLimitsTokenReads(): void {
+    $makeContact = static fn (string $label): int => (int) Contact::create(FALSE)
+      ->addValue('contact_type', 'Individual')
+      ->addValue('last_name', $label)
+      ->execute()
+      ->single()['id'];
+    $owner = $makeContact('Token owner');
+    $inside = $makeContact('Inside ACL group');
+    $outside = $makeContact('Outside ACL group');
+    $group = Group::create(FALSE)->addValue('title', 'Keyring ACL group')->execute()->single()['id'];
+    GroupContact::create(FALSE)->addValue('group_id', $group)->addValue('contact_id', $inside)->execute();
+    ACL::create(FALSE)
+      ->setValues([
+        'name' => 'View Keyring ACL group',
+        'operation' => 'View',
+        'entity_table' => 'civicrm_acl_role',
+        'entity_id' => 0,
+        'object_table' => 'civicrm_group',
+        'object_id' => $group,
+      ])
+      ->execute();
+    $session = \CRM_Core_Session::singleton();
+    $previous = $session->get('userID');
+    $session->set('userID', $owner);
+    try {
+      $held = ['access CiviCRM'];
+      \CRM_Core_Config::singleton()->userPermissionClass->permissions = $held;
+      $visible = static fn (): array => array_map(
+        'intval',
+        Contact::get(TRUE)
+          ->addSelect('id')
+          ->addWhere('id', 'IN', [$inside, $outside])
+          ->execute()
+          ->column('id'),
+      );
+      self::assertSame([$inside], $visible());
+      foreach ([TokenContext::MODE_ENFORCE, TokenContext::MODE_REPORT] as $mode) {
+        $this->holdWithScope($held, ['access CiviCRM', 'view all contacts'], $mode);
+        self::assertFalse(\CRM_Core_Permission::check('view all contacts'));
+        self::assertSame([$inside], $visible());
+      }
+    }
+    finally {
+      $session->set('userID', $previous);
+      DenialRecorder::reset();
+    }
   }
 
   public function testReportModeNarrowsNothing(): void {

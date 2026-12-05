@@ -21,17 +21,16 @@ final class ScopeService {
    * @return list<string>
    */
   public static function normalize(array $permissions): array {
-    $clean = [];
+    $clean = [Permissions::ALWAYS_IN_SCOPE];
     foreach ($permissions as $permission) {
       $permission = trim($permission);
       if ($permission === '' || $permission === Permissions::NEVER_IN_SCOPE) {
         continue;
       }
-      $clean[$permission] = TRUE;
+      $clean[] = $permission;
     }
-    $clean[Permissions::ALWAYS_IN_SCOPE] = TRUE;
-    $out = array_keys($clean);
-    sort($out);
+    $out = array_values(array_unique($clean));
+    sort($out, SORT_STRING);
     return $out;
   }
 
@@ -44,33 +43,6 @@ final class ScopeService {
    */
   public static function lookupTable(array $permissions): array {
     return array_fill_keys(self::normalize($permissions), TRUE);
-  }
-
-  /**
-   * The permission list a create request asked for: either a hand-built scope
-   * or a configured profile, never both and never neither.
-   *
-   * @param list<string>|null $scope
-   *
-   * @return list<string>
-   *
-   * @throws \Civi\Keyring\KeyringException
-   */
-  public static function resolve(?array $scope, ?string $profile): array {
-    if ($scope !== NULL && $profile !== NULL) {
-      throw new KeyringException('keyring: pass either scope or scopeProfile, not both.');
-    }
-    if ($scope !== NULL) {
-      return array_values($scope);
-    }
-    if ($profile === NULL) {
-      throw new KeyringException('keyring: either scope or scopeProfile is required.');
-    }
-    $profiles = ScopeProfiles::all();
-    if (!isset($profiles[$profile])) {
-      throw new KeyringException(sprintf('keyring: unknown scope profile "%s".', $profile));
-    }
-    return $profiles[$profile];
   }
 
 }

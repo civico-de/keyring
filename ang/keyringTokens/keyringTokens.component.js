@@ -2,7 +2,7 @@
   "use strict";
 
   angular.module("keyringTokens").component("keyringTokens", {
-    bindings: { contactId: "<" },
+    bindings: { contactId: "<", editTokenId: "<" },
     templateUrl: "~/keyringTokens/keyringTokens.html",
     controller: function ($element, $timeout, $filter, crmApi4) {
       const ts = (this.ts = CRM.ts("keyring")),
@@ -15,7 +15,19 @@
       this.announcement = "";
       this.plaintext = null;
       this.showForm = false;
-      this.form = { label: "", scopeProfile: "", mode: "report", expiresAt: "" };
+      this.canAdminister = CRM.checkPerm("administer keyring tokens");
+      this.form = {};
+
+      function issueForm() {
+        return {
+          label: "",
+          source: "profile",
+          profileId: null,
+          permissions: [],
+          mode: "report",
+          expiresAt: "",
+        };
+      }
 
       this.$onInit = function () {
         ctrl.ownerId = Number(ctrl.contactId === undefined ? CRM.config.cid : ctrl.contactId);
@@ -25,26 +37,51 @@
           ctrl.error = ts("Select a valid user account.");
           return;
         }
-        ctrl.reload();
-        crmApi4("KeyringToken", "getScopeProfiles", { select: ["scope_profile"] }).then(
+        ctrl.reload(ctrl.editTokenId);
+        crmApi4("KeyringProfile", "get", { select: ["id", "name"], orderBy: { name: "ASC" } }).then(
           function (profiles) {
-            ctrl.profiles = profiles.map((profile) => profile.scope_profile);
+            ctrl.profiles = profiles;
           },
           function () {
-            ctrl.error = ts("Could not load scope profiles.");
+            ctrl.error = ts("Could not load permission profiles.");
           },
         );
+        if (ctrl.canAdminister) {
+          crmApi4(
+            "KeyringProfile",
+            "getFields",
+            {
+              action: "update",
+              select: ["options"],
+              where: [["name", "=", "permissions"]],
+              loadOptions: ["id", "label"],
+            },
+            0,
+          ).then(
+            function (field) {
+              ctrl.permissionOptions = field.options.map((option) => ({
+                id: option.id,
+                text: option.label,
+              }));
+              ctrl.setPermissionOptions();
+            },
+            function () {
+              ctrl.error = ts("Could not load permissions.");
+            },
+          );
+        }
       };
 
-      this.reload = function () {
+      this.reload = function (editTokenId) {
         ctrl.loading = true;
         return crmApi4("KeyringToken", "get", {
           select: [
             "id",
             "label",
             "token_prefix",
-            "scope",
-            "scope_profile",
+            "profile_id",
+            "profile_id.name",
+            "permissions",
             "mode:label",
             "expires_at",
             "last_used_at",
@@ -58,6 +95,14 @@
           function (tokens) {
             ctrl.tokens = tokens;
             ctrl.loading = false;
+            if (editTokenId && ctrl.canAdminister) {
+              const token = tokens.find((item) => Number(item.id) === Number(editTokenId));
+              if (token) {
+                ctrl.editPermissions(token);
+              } else {
+                ctrl.error = ts("Could not find this token on the account.");
+              }
+            }
             return tokens;
           },
           function (failure) {
@@ -82,46 +127,117 @@
         return token.expires_at ? token.expires_at.substring(0, 10) : "";
       };
 
-      this.scopeSummary = function (token) {
-        if (token.scope_profile) {
-          return token.scope_profile;
+      this.setPermissionOptions = function () {
+        if (!ctrl.permissionOptions) {
+          return;
         }
-        return ts("%1 permissions", { 1: (token.scope || []).length });
+        const existing = (ctrl.editing && ctrl.editing.permissions) || [];
+        const missing = existing.filter(
+          (id) => !ctrl.permissionOptions.some((option) => option.id === id),
+        );
+        ctrl.availablePermissions = ctrl.permissionOptions.concat(
+          missing.map((id) => ({ id, text: id })),
+        );
       };
 
       this.toggleForm = function () {
-        ctrl.showForm = !ctrl.showForm;
+        ctrl.showForm = !ctrl.showForm || !!ctrl.editing;
+        ctrl.editing = null;
+        ctrl.form = issueForm();
+        ctrl.setPermissionOptions();
         ctrl.error = null;
       };
 
+      this.closeForm = function () {
+        ctrl.showForm = false;
+        ctrl.editing = null;
+        ctrl.error = null;
+      };
+
+      this.editPermissions = function (token) {
+        ctrl.editing = token;
+        ctrl.form = {
+          source: token.profile_id ? "profile" : "direct",
+          profileId: token.profile_id,
+          permissions: (token.permissions || []).slice(),
+        };
+        ctrl.setPermissionOptions();
+        ctrl.showForm = true;
+        ctrl.error = null;
+        $timeout(function () {
+          $element[0].querySelector("#keyring-source").focus();
+        });
+      };
+
+      this.validScope = function () {
+        return ctrl.form.source === "profile"
+          ? !!ctrl.form.profileId
+          : ctrl.canAdminister && !!ctrl.permissionOptions;
+      };
+
+      this.saveScope = function () {
+        if (!ctrl.canAdminister || ctrl.issuing || !ctrl.validScope()) {
+          return;
+        }
+        const direct = ctrl.form.source === "direct";
+        ctrl.issuing = true;
+        ctrl.error = null;
+        crmApi4("KeyringToken", "update", {
+          where: [["id", "=", ctrl.editing.id]],
+          values: direct
+            ? { permissions: ctrl.form.permissions || [] }
+            : { profile_id: ctrl.form.profileId },
+        }).then(
+          function () {
+            ctrl.issuing = false;
+            ctrl.closeForm();
+            ctrl.announcement = ts("Token permissions updated.");
+            return ctrl.reload();
+          },
+          function (failure) {
+            ctrl.issuing = false;
+            ctrl.error =
+              (failure && failure.error_message) || ts("Could not update token permissions.");
+          },
+        );
+      };
+
       this.onIssueKey = function (event) {
-        if (event.key === "Enter" && event.target.tagName === "INPUT") {
+        if (
+          event.key === "Enter" &&
+          ["keyring-label", "keyring-expires"].includes(event.target.id)
+        ) {
           event.preventDefault();
           ctrl.issue();
         }
       };
 
       this.issue = function () {
-        if (ctrl.issuing || !ctrl.form.label || !ctrl.form.scopeProfile) {
+        if (ctrl.editing || ctrl.issuing || !ctrl.form.label || !ctrl.validScope()) {
           return;
         }
         ctrl.error = null;
         ctrl.issuing = true;
-        crmApi4("KeyringToken", "create", {
+        const params = {
           contactId: ctrl.ownerId,
           label: ctrl.form.label,
-          scopeProfile: ctrl.form.scopeProfile,
           mode: ctrl.form.mode,
           expiresAt: ctrl.form.expiresAt
             ? $filter("date")(ctrl.form.expiresAt, "yyyy-MM-dd")
             : null,
-        }).then(
+        };
+        if (ctrl.form.source === "profile") {
+          params.profileId = ctrl.form.profileId;
+        } else {
+          params.permissions = ctrl.form.permissions || [];
+        }
+        crmApi4("KeyringToken", "create", params).then(
           function (created) {
             ctrl.issuing = false;
             ctrl.plaintext = created[0].token;
             ctrl.announcement = ts("Token created. Copy it now: it is not shown again.");
             ctrl.showForm = false;
-            ctrl.form = { label: "", scopeProfile: "", mode: "report", expiresAt: "" };
+            ctrl.form = issueForm();
             $timeout(function () {
               const block = $element[0].querySelector(".keyring-plaintext");
               if (block) {

@@ -25,12 +25,13 @@ export TOKEN
 
 # A write has to be POSTed; the params ride in the body, read from a file so
 # no shell quoting can alter the payload on the way.
-PAYLOAD="$PAYLOAD" CONTACT_ID="$CONTACT_ID" python3 -c '
+PROFILE_ID="$(cv api4 KeyringProfile.get +s id +w name=empty | python3 -c 'import json, sys; (profile,) = json.load(sys.stdin); print(profile["id"])')" || exit 1
+PAYLOAD="$PAYLOAD" CONTACT_ID="$CONTACT_ID" PROFILE_ID="$PROFILE_ID" python3 -c '
 import json, os, sys
 json.dump({
     "contactId": int(os.environ["CONTACT_ID"]),
     "label": os.environ["PAYLOAD"],
-    "scope": [],
+    "profileId": int(os.environ["PROFILE_ID"]),
     "mode": "report",
 }, open(sys.argv[1], "w"))' "$OUT_DIR/label_create.params"
 

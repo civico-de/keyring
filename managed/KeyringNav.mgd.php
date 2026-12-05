@@ -53,6 +53,7 @@ return [
     ],
   ],
   $child('keyring_tokens', E::ts('Tokens'), 'civicrm/admin/keyring/tokens', 10),
+  $child('keyring_profiles', E::ts('Permission profiles'), 'civicrm/admin/keyring/profiles', 15),
   $child('keyring_denials', E::ts('Denials'), 'civicrm/admin/keyring/denials', 20),
   $child('keyring_settings', E::ts('Settings'), 'civicrm/admin/setting/keyring?reset=1', 30),
 ];

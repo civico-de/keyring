@@ -8,13 +8,15 @@ routes:
 
 # keyring
 
+**Jedes API-Token kann ein gemeinsames Berechtigungsprofil verwenden. Administratoren können die Rechte auch für ein einzelnes Token auswählen.** Änderungen an einem Profil gelten ab der nächsten Anfrage für alle zugeordneten Tokens. Eine direkte Auswahl gilt nur für dieses Token. Diese Rechte bilden den *Scope*. So kann ein Kontakt ein Token für ein Suchwerkzeug ausstellen, das Kontakte liest, und ein zweites für eine Integration, die Kontakte auch bearbeitet.
+
+Im Modus **Enforce** kann das Token nur Berechtigungen nutzen, die im Scope stehen und die der Kontakt selbst hat. **Report only** lässt die Rechte des Kontakts gelten und protokolliert, welche Berechtigungen außerhalb des Scopes angefragt werden.
+
 ![keyring: Tokens für ein Add-in, ein Skript oder eine Integration rufen die API als ihr Kontakt auf](images/cover.png)
 
 > **Status: Alpha.** Einstellungen, APIs und gespeicherte Daten können sich zwischen Releases noch ändern. Probieren Sie die Extension auf einer Testsite aus, bevor Sie sie produktiv einsetzen.
 
-keyring gibt einem Kontakt mehrere API-Tokens statt des einen API-Schlüssels, den CiviCRM vorsieht. Jedes Token hat eine eigene Liste von Berechtigungen, ein optionales Ablaufdatum und einen Vermerk, wann es zuletzt benutzt wurde, und jedes lässt sich einzeln widerrufen. Ein Token meldet sich als sein Kontakt an, alles damit Erledigte wird also dieser Person zugeschrieben. Es gibt kein zusätzliches Benutzerkonto und keinen Schattenkontakt.
-
-keyring ist für Programme gedacht, die im Auftrag einer Person mit CiviCRM sprechen, etwa ein Mail-Add-in auf einem Laptop. Das Programm bekommt nur die Berechtigungen, die es braucht, und ein verlorenes Gerät kostet ein Token, nicht den ganzen Zugang der Person.
+Jedes Token lässt sich einzeln widerrufen und mit einem Ablaufdatum versehen. Anfragen laufen unter dem zugehörigen Kontakt. In der Tokenliste sehen Sie, wann ein Token zuletzt verwendet wurde.
 
 Die Oberfläche von keyring ist englisch; die Beschriftungen unten sind so zitiert, wie sie auf dem Bildschirm stehen.
 
@@ -46,11 +48,11 @@ Unter **Administer → Keyring → Settings** können Sie mit **Show API tokens 
 1. Öffnen Sie **My Account → API tokens**. Für ein anderes Konto öffnen Sie **User Accounts** und wählen in den Aktionen des Benutzers **API tokens**. Dafür benötigen Sie **administer keyring tokens**.
 2. Klicken Sie auf **Issue a token**.
 3. Geben Sie eine Bezeichnung ein, die das Programm nennt, zum Beispiel „Outlook Laptop“.
-4. Wählen Sie ein Scope-Profil. Im Modus **Enforce** gelten die Berechtigungsgrenzen des Profils. Im Modus **Report only** behält der Token alle Rechte des Kontakts und protokolliert, was das Profil verweigern würde. Siehe [Scopes](scopes.md).
+4. Wählen Sie unter **Permission profile** ein Berechtigungsprofil. Mit **administer keyring tokens** können Sie unter **Permission source → Individual permissions** einzelne Rechte für dieses Token auswählen. Im Modus **Enforce** gelten die Berechtigungsgrenzen des Profils. Im Modus **Report only** behält der Token alle Rechte des Kontakts und protokolliert, was das Profil verweigern würde. Siehe [Scopes](scopes.md).
 5. Geben Sie bei Bedarf ein Ablaufdatum ein.
 6. Klicken Sie auf **Create token**.
 
-![Token mit Bezeichnung, Scope-Profil, erzwungenen Berechtigungen und Ablaufdatum ausstellen](images/issue-token.png)
+![Admin stellt ein Token mit dem Einzelrecht „CiviCRM: view all contacts“, Enforce und Ablaufdatum aus](images/issue-token.png)
 
 Das Token erscheint ein einziges Mal, direkt nach dem Ausstellen. Kopieren Sie es dann in das Programm. CiviCRM speichert nur einen Fingerabdruck des Tokens; ein verlorenes Token lässt sich nicht noch einmal anzeigen. Widerrufen Sie es und stellen Sie ein neues aus.
 
@@ -74,7 +76,7 @@ Die Seite **API tokens** und die Liste unter **Administer → keyring → Tokens
 | Expired | Das Ablaufdatum ist überschritten. |
 | Revoked | Das Token wurde widerrufen. Es funktioniert nie wieder. |
 
-![Tokenliste des Kontos mit Scope, Ablaufdatum und Status „Active“ oder „Revoked“](images/account-tokens.png)
+![Aktives Token mit individuellen Rechten und widerrufenes Token mit dem Profil „Contact lookup“](images/account-tokens.png)
 
 Ein Ablaufdatum ist ein Tag, keine Uhrzeit: Ein Token, das am 31. Dezember abläuft, funktioniert bis zum Ende dieses Tages. Ein Datum in der Vergangenheit wird abgelehnt. Lassen Sie das Feld leer für ein Token, das nicht abläuft; als Ablauf steht dann „never“.
 

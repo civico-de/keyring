@@ -1,13 +1,14 @@
-![keyring: tokens for an add-in, a script or an integration call the API as their contact](docs/handbook/images/cover.png)
-
 # keyring
+
+**Each CiviCRM API token can use a shared permission profile. Administrators can also choose permissions for a single token.** Tokens sharing a profile use its current permissions on every new request. A direct selection belongs only to its token. For example, the same contact can issue a token for a lookup tool that reads contacts and another for an integration that also edits them.
+
+In **Enforce** mode, a token can use a permission only if its scope includes it and its contact holds it. **Report only** keeps the contact’s permissions and logs permission checks outside the scope.
+
+![keyring: tokens for an add-in, a script or an integration call the API as their contact](docs/handbook/images/cover.png)
 
 > **Status: alpha.** Settings, APIs and stored data can still change between releases. Try it on a test site before you use it in production.
 
-keyring gives each CiviCRM Standalone contact a separate API token for each
-client. For example, a colleague can use one token for the Outlook add-in and
-another for a script. If the laptop is lost, revoke the Outlook token and the
-script keeps working. Each request runs as the contact who owns the token.
+Each token can expire or be revoked independently. Requests run as the contact who owns the token, and the token list shows when it was last used.
 
 ## Install and try a token
 
@@ -15,7 +16,7 @@ script keeps working. Each request runs as the contact who owns the token.
    unpack it into your extensions directory and enable `keyring`. It requires
    authx, FormBuilder and SearchKit, which ship with CiviCRM.
 2. Grant `manage own keyring tokens` to the role that should issue tokens.
-   Under **Administer → keyring → Settings**, configure a scope profile with the
+   Under **Administer → Keyring → Permission profiles**, create a profile with the
    permissions the client needs.
 3. Under **My Account → API tokens**, choose **Issue a token**, enter a
    label, select the profile and choose **Enforce**. This mode limits the

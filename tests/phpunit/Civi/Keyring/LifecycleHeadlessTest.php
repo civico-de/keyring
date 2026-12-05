@@ -29,8 +29,15 @@ final class LifecycleHeadlessTest extends TestCase implements HeadlessInterface 
     self::assertTrue(\CRM_Core_DAO::checkTableExists('civicrm_keyring_token'));
     self::assertTrue(\CRM_Core_DAO::checkTableExists('civicrm_keyring_denial'));
 
-    self::assertSame('{"empty": []}', \Civi::settings()->get(ScopeProfiles::SETTING));
-    self::assertSame(['empty' => []], ScopeProfiles::all());
+    self::assertTrue(\CRM_Core_DAO::checkTableExists('civicrm_keyring_profile'));
+    self::assertSame(
+      1,
+      \Civi\Api4\KeyringProfile::get(FALSE)
+        ->addWhere('domain_id', '=', 'current_domain')
+        ->addWhere('name', '=', 'empty')
+        ->execute()
+        ->count(),
+    );
 
     $permissions = \CRM_Core_Permission::basicPermissions(TRUE);
     self::assertArrayHasKey(Permissions::MANAGE_OWN, $permissions);

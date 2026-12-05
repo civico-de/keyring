@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace Civi\Keyring\Tests\Unit;
 
-use Civi\Keyring\KeyringException;
 use Civi\Keyring\Permissions;
 use Civi\Keyring\ScopeService;
 use PHPUnit\Framework\TestCase;
@@ -30,25 +29,15 @@ final class ScopeServiceTest extends TestCase {
     self::assertSame(['a perm', Permissions::ALWAYS_IN_SCOPE, 'b perm'], $scope);
   }
 
+  public function testNumericPermissionNamesRemainStrings(): void {
+    self::assertSame(['42', Permissions::ALWAYS_IN_SCOPE], ScopeService::normalize(['42', ' 42 ']));
+  }
+
   public function testLookupTableIsKeyedByPermission(): void {
     $table = ScopeService::lookupTable(['access CiviCRM']);
     self::assertTrue($table['access CiviCRM']);
     self::assertTrue($table[Permissions::ALWAYS_IN_SCOPE]);
     self::assertArrayNotHasKey('view all contacts', $table);
-  }
-
-  public function testResolvePrefersAnExplicitScope(): void {
-    self::assertSame(['a'], ScopeService::resolve(['a'], NULL));
-  }
-
-  public function testResolveRefusesBothScopeAndProfile(): void {
-    $this->expectException(KeyringException::class);
-    ScopeService::resolve(['a'], 'empty');
-  }
-
-  public function testResolveRefusesNeither(): void {
-    $this->expectException(KeyringException::class);
-    ScopeService::resolve(NULL, NULL);
   }
 
 }

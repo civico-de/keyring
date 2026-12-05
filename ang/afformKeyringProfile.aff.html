@@ -1,0 +1,8 @@
+<af-form ctrl="afform">
+  <af-entity type="KeyringProfile" name="KeyringProfile1" label="Permission profile" actions="{create: true, update: true}" security="RBAC" url-autofill="1" />
+  <div af-fieldset="KeyringProfile1" class="af-container">
+    <af-field name="name" />
+    <af-field name="permissions" defn="{required: false, input_attrs: {multiple: true}}" />
+  </div>
+  <keyring-profile-submit ng-if="afform.showSubmitButton" profile-id="routeParams.KeyringProfile1" on-save="afform.submit()"></keyring-profile-submit>
+</af-form>

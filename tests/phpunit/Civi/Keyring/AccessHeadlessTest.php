@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Civi\Keyring;
 
+use Civi\Api4\KeyringProfile;
 use Civi\Api4\KeyringToken;
 use Civi\Api4\Utils\CoreUtil;
 use Civi\API\Exception\UnauthorizedException;
@@ -18,6 +19,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class AccessHeadlessTest extends TestCase implements HeadlessInterface, TransactionalInterface {
 
+  private int $profileId;
+
   private int $selfId;
 
   private int $otherId;
@@ -29,6 +32,11 @@ final class AccessHeadlessTest extends TestCase implements HeadlessInterface, Tr
   protected function setUp(): void {
     parent::setUp();
     TokenContext::reset();
+    $this->profileId = (int) KeyringProfile::create(FALSE)
+      ->addValue('name', 'Access fixture')
+      ->addValue('permissions', [])
+      ->execute()
+      ->single()['id'];
     $this->selfId = $this->contact('Self');
     $this->otherId = $this->contact('Other');
   }
@@ -95,8 +103,17 @@ final class AccessHeadlessTest extends TestCase implements HeadlessInterface, Tr
 
   public function testTokenHolderCanListProfileNames(): void {
     $this->actAs($this->selfId, [Permissions::MANAGE_OWN, 'access CiviCRM']);
-    $profiles = KeyringToken::getScopeProfiles(TRUE)->addSelect('scope_profile')->execute();
-    self::assertContains(['scope_profile' => 'empty'], $profiles->getArrayCopy());
+    $profiles = KeyringProfile::get(TRUE)->addSelect('name')->execute();
+    self::assertContains('Access fixture', array_column($profiles->getArrayCopy(), 'name'));
+  }
+
+  public function testTokenHolderCannotEditSharedPermissions(): void {
+    $this->actAs($this->selfId, [Permissions::MANAGE_OWN, 'access CiviCRM']);
+    $this->expectException(UnauthorizedException::class);
+    KeyringProfile::update(TRUE)
+      ->addWhere('id', '=', $this->profileId)
+      ->addValue('permissions', ['view all contacts'])
+      ->execute();
   }
 
   public function testManageOwnCanIssueForItself(): void {
@@ -104,10 +121,37 @@ final class AccessHeadlessTest extends TestCase implements HeadlessInterface, Tr
     $created = KeyringToken::create(TRUE)
       ->setContactId($this->selfId)
       ->setLabel('mine')
-      ->setScope([])
+      ->setProfileId($this->profileId)
       ->execute()
       ->single();
     self::assertSame($this->selfId, $created['contact_id']);
+  }
+
+  public function testOnlyAdministratorsCanIssueDirectPermissions(): void {
+    $this->actAs($this->selfId, [Permissions::ADMINISTER, 'access CiviCRM']);
+    $created = KeyringToken::create(TRUE)
+      ->setContactId($this->otherId)
+      ->setLabel('Direct permissions')
+      ->setPermissions(['view all contacts'])
+      ->execute()
+      ->single();
+    self::assertNull($created['profile_id']);
+    self::assertSame(['view all contacts'], TokenService::lookup($created['token'])['scope']);
+
+    $this->actAs($this->selfId, [Permissions::MANAGE_OWN, 'access CiviCRM']);
+    $this->expectException(UnauthorizedException::class);
+    KeyringToken::create(TRUE)
+      ->setContactId($this->selfId)
+      ->setLabel('Direct permissions')
+      ->setPermissions([])
+      ->execute();
+  }
+
+  public function testTokenHolderCannotEditDirectPermissions(): void {
+    $id = $this->mintFor($this->selfId);
+    $this->actAs($this->selfId, [Permissions::MANAGE_OWN, 'access CiviCRM']);
+    $this->expectException(UnauthorizedException::class);
+    KeyringToken::update(TRUE)->addWhere('id', '=', $id)->addValue('permissions', ['access CiviCRM'])->execute();
   }
 
   public function testManageOwnCannotIssueForSomebodyElse(): void {
@@ -116,7 +160,7 @@ final class AccessHeadlessTest extends TestCase implements HeadlessInterface, Tr
     KeyringToken::create(TRUE)
       ->setContactId($this->otherId)
       ->setLabel('theirs')
-      ->setScope([])
+      ->setProfileId($this->profileId)
       ->execute();
   }
 
@@ -125,7 +169,7 @@ final class AccessHeadlessTest extends TestCase implements HeadlessInterface, Tr
     $created = KeyringToken::create(TRUE)
       ->setContactId($this->otherId)
       ->setLabel('theirs')
-      ->setScope([])
+      ->setProfileId($this->profileId)
       ->execute()
       ->single();
     self::assertSame($this->otherId, $created['contact_id']);
@@ -137,7 +181,7 @@ final class AccessHeadlessTest extends TestCase implements HeadlessInterface, Tr
     KeyringToken::create(TRUE)
       ->setContactId($this->selfId)
       ->setLabel('mine')
-      ->setScope([])
+      ->setProfileId($this->profileId)
       ->execute();
   }
 
@@ -299,7 +343,7 @@ final class AccessHeadlessTest extends TestCase implements HeadlessInterface, Tr
     return (int) KeyringToken::create(FALSE)
       ->setContactId($contactId)
       ->setLabel('t')
-      ->setScope([])
+      ->setProfileId($this->profileId)
       ->execute()
       ->single()['id'];
   }
