@@ -6,17 +6,21 @@ routes:
   - civicrm/admin/keyring/tokens
 ---
 
-# keyring
+# Keyring
 
-**Jedes API-Token kann ein gemeinsames Berechtigungsprofil verwenden. Administratoren können die Rechte auch für ein einzelnes Token auswählen.** Änderungen an einem Profil gelten ab der nächsten Anfrage für alle zugeordneten Tokens. Eine direkte Auswahl gilt nur für dieses Token. Diese Rechte bilden den *Scope*. So kann ein Kontakt ein Token für ein Suchwerkzeug ausstellen, das Kontakte liest, und ein zweites für eine Integration, die Kontakte auch bearbeitet.
+Geben Sie jeder Anwendung und jedem Skript, das auf CiviCRM zugreift, ein eigenes API-Token. Sie legen fest, was die Anwendung tun darf, sehen, wann sie zuletzt auf CiviCRM zugegriffen hat, und können ihren Zugang bei Bedarf widerrufen.
 
-**Enforce** ist die Voreinstellung für neue Tokens. Verwenden Sie diesen Modus im Produktivbetrieb. Das Token kann damit nur Rechte nutzen, die im Scope stehen und die sein Kontakt besitzt. Mit **Report only** finden Sie auf einer Testinstanz heraus, welche Rechte eine Integration bei einer bestimmten Aktion prüft. Während des Tests hat das Token alle Rechte seines Kontakts und läuft spätestens nach 24 Stunden ab.
+Eine Kontaktsuche braucht zum Beispiel nur Leserechte. Ein Importskript soll Kontakte auch bearbeiten dürfen. Beide können unter Ihrem Konto mit unterschiedlichen Rechten arbeiten. Wenn Sie das Token der Kontaktsuche widerrufen, läuft der Import weiter.
 
-![keyring: Tokens für ein Add-in, ein Skript oder eine Integration rufen die API als ihr Kontakt auf](images/cover.png)
+![Ein Add-in, ein Skript und eine Integration greifen mit eigenen Tokens auf CiviCRM zu](images/cover.png)
 
-Jedes Token lässt sich einzeln widerrufen und mit einem Ablaufdatum versehen. Anfragen laufen unter dem zugehörigen Kontakt. In der Tokenliste sehen Sie, wann ein Token zuletzt verwendet wurde.
+**Sie nutzen Keyring bereits?** [Ein Token für eine Anwendung ausstellen](#ein-token-ausstellen), [seinen Status prüfen](#zustände) oder [es widerrufen](#widerrufen).
 
-Die Oberfläche von keyring ist englisch; die Beschriftungen unten sind so zitiert, wie sie auf dem Bildschirm stehen.
+## So funktionieren die Berechtigungen
+
+Im voreingestellten Modus **Enforce** kann ein Token nur Rechte nutzen, die sowohl Ihr Konto als auch das Token haben. Die CiviCRM-Regeln für den Zugriff auf einzelne Datensätze gelten weiterhin. Wählen Sie beim Ausstellen ein Berechtigungsprofil für die Aufgabe. Administratoren können das Profil für alle zugeordneten Tokens ändern oder die Rechte für ein einzelnes Token festlegen.
+
+Wenn unklar ist, welche Rechte eine Anwendung braucht, können Sie auf einer Testinstanz **Report only** verwenden. Die Anwendung arbeitet dabei mit allen Rechten des Kontos. Keyring protokolliert, welche Rechte außerhalb der Auswahl geprüft werden. Das Diagnose-Token läuft spätestens nach 24 Stunden ab. [Die passenden Berechtigungen finden](scopes.md#den-passenden-scope-finden)
 
 ## Voraussetzungen
 

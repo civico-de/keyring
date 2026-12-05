@@ -6,15 +6,21 @@ routes:
   - civicrm/admin/keyring/tokens
 ---
 
-# keyring
+# Keyring
 
-**Each CiviCRM API token can use a shared permission profile. Administrators can also choose permissions for a single token.** Tokens sharing a profile use its current permissions on every new request. A direct selection belongs only to its token. For example, the same contact can issue a token for a lookup tool that reads contacts and another for an integration that also edits them.
+Give each app or script that connects to CiviCRM its own API token. You choose what it can do, see when it last connected, and revoke its access when you stop using it.
 
-**Enforce** is the default for new tokens. Use it in production to limit each token to permissions in its scope that its contact holds. Use **Report only** on a test site to find which permissions an integration checks during a specific task. During that test the token has its contact’s full permissions and expires within 24 hours.
+For example, a lookup tool might only need to read contacts, while an import script also needs to update them. Both can run under your account with different permissions. Revoking the lookup tool’s token leaves the import running.
 
-![keyring: tokens for an add-in, a script or an integration call the API as their contact](images/cover.png)
+![Separate tokens connect an add-in, a script and an integration to CiviCRM](images/cover.png)
 
-Each token can expire or be revoked independently. Requests run as the contact who owns the token, and the token list shows when it was last used.
+**Already using Keyring?** [Issue a token for an app](#issuing-a-token), [check its status](#states), or [revoke it](#revoking).
+
+## How permissions work
+
+In **Enforce** mode, the default, each token can use only the permissions you hold and the token allows. CiviCRM’s rules for which records you can access still apply. When you issue a token, choose a permission profile for the task. An administrator can update that profile for everyone using it or select permissions for an individual token.
+
+If you’re unsure which permissions an app needs, try **Report only** on a test site. The app runs with the account’s full access while Keyring records permission checks outside the selected profile or permissions. The diagnostic token expires within 24 hours. [Find the permissions an app needs](scopes.md#finding-the-right-scope)
 
 ## Requirements
 
