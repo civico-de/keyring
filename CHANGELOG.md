@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-05
+
 ### Changed
 
 - New tokens default to Enforce. Use Report only on test sites to identify the permissions checked by a specific integration action. New report tokens and tokens switched to report expire within 24 hours.
@@ -61,7 +63,8 @@
   tokens` and `administer keyring tokens`.
 - A contact tab for issuing and revoking tokens, admin searches, and scope profile settings.
 
-[Unreleased]: https://github.com/civico-de/keyring/compare/v0.1.0-alpha.4...HEAD
+[Unreleased]: https://github.com/civico-de/keyring/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/civico-de/keyring/compare/v0.1.0-alpha.4...v0.1.0
 [0.1.0-alpha.4]: https://github.com/civico-de/keyring/compare/v0.1.0-alpha.3...v0.1.0-alpha.4
 [0.1.0-alpha.3]: https://github.com/civico-de/keyring/compare/v0.1.0-alpha.2...v0.1.0-alpha.3
 [0.1.0-alpha.2]: https://github.com/civico-de/keyring/compare/v0.1.0-alpha.1...v0.1.0-alpha.2

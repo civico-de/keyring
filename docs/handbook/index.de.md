@@ -14,8 +14,6 @@ routes:
 
 ![keyring: Tokens für ein Add-in, ein Skript oder eine Integration rufen die API als ihr Kontakt auf](images/cover.png)
 
-> **Status: Alpha.** Einstellungen, APIs und gespeicherte Daten können sich zwischen Releases noch ändern. Probieren Sie die Extension auf einer Testsite aus, bevor Sie sie produktiv einsetzen.
-
 Jedes Token lässt sich einzeln widerrufen und mit einem Ablaufdatum versehen. Anfragen laufen unter dem zugehörigen Kontakt. In der Tokenliste sehen Sie, wann ein Token zuletzt verwendet wurde.
 
 Die Oberfläche von keyring ist englisch; die Beschriftungen unten sind so zitiert, wie sie auf dem Bildschirm stehen.
@@ -47,7 +45,10 @@ Geben Sie danach den Rollen, die mit Tokens arbeiten sollen, die Berechtigungen 
 
 Unter **Administer → Keyring → Settings** können Sie mit **Show API tokens on contact records** den Tab **API tokens** für Personenkontakte ein- oder ausblenden. In Standalone ist der Tab standardmäßig aus, bei CMS-Integrationen ist er an. In Standalone stehen beide Kontoaktionen unabhängig davon zur Verfügung.
 
-1. Öffnen Sie **My Account → API tokens**. Für ein anderes Konto öffnen Sie **User Accounts** und wählen in den Aktionen des Benutzers **API tokens**. Dafür benötigen Sie **administer keyring tokens**.
+1. Für eigene Tokens öffnen Sie **My Account → API tokens**. Für ein anderes Konto öffnen Sie in Standalone **User Accounts**. Klicken Sie ganz rechts in der Zeile des gewünschten Benutzers auf die Menüschaltfläche **☰ ▾**. Wählen Sie **API tokens** (Schlüsselsymbol). Dafür benötigen Sie **administer keyring tokens**.
+
+   ![Geöffnetes Aktionsmenü rechts in der Benutzerzeile mit dem Eintrag „API tokens“](images/user-account-actions.png)
+
 2. Klicken Sie auf **Issue a token**.
 3. Geben Sie eine Bezeichnung ein, die das Programm nennt, zum Beispiel „Outlook Laptop“.
 4. Wählen Sie unter **Permission profile** ein Berechtigungsprofil. Mit **administer keyring tokens** können Sie unter **Permission source → Individual permissions** einzelne Rechte für dieses Token auswählen. Behalten Sie für den Produktivbetrieb **Enforce** bei. Wie Sie die benötigten Rechte auf einer Testinstanz ermitteln, steht unter [Den passenden Scope finden](scopes.md#den-passenden-scope-finden).

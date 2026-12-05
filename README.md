@@ -6,8 +6,6 @@
 
 ![keyring: tokens for an add-in, a script or an integration call the API as their contact](docs/handbook/images/cover.png)
 
-> **Status: alpha.** Settings, APIs and stored data can still change between releases. Try it on a test site before you use it in production.
-
 Each token can expire or be revoked independently. Requests run as the contact who owns the token, and the token list shows when it was last used.
 
 ## Install and try a token

@@ -14,8 +14,6 @@ routes:
 
 ![keyring: tokens for an add-in, a script or an integration call the API as their contact](images/cover.png)
 
-> **Status: alpha.** Settings, APIs and stored data can still change between releases. Try it on a test site before you use it in production.
-
 Each token can expire or be revoked independently. Requests run as the contact who owns the token, and the token list shows when it was last used.
 
 ## Requirements
@@ -45,7 +43,10 @@ Under **Administer → Keyring → Settings**, use **Show API tokens on contact 
 
 ## Issuing a token
 
-1. Open **My Account → API tokens**. To manage another user’s tokens, open **User Accounts** and choose **API tokens** in that user’s actions. This requires **administer keyring tokens**.
+1. For your own tokens, open **My Account → API tokens**. For another account in Standalone, open **User Accounts**. At the far right of that user’s row, click the **☰ ▾** menu button and choose **API tokens** (key icon). This requires **administer keyring tokens**.
+
+   ![Open actions menu at the right of a user account row, showing the “API tokens” entry](images/user-account-actions.png)
+
 2. Click **Issue a token**.
 3. Enter a label that names the client, for example "Outlook laptop".
 4. Select a **Permission profile**. With **administer keyring tokens**, choose **Permission source → Individual permissions** to select rights for this token. Keep **Enforce** for production. To find the permissions the client needs, follow [Finding the right scope](scopes.md#finding-the-right-scope).
