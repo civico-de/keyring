@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-14
+
 ### Changed
 
 - The handbook links the CiviCRM screens it names, such as **Administer → Keyring → Tokens**, so readers open them in one click (needs Handbook 1.1.0).
@@ -67,7 +69,8 @@
   tokens` and `administer keyring tokens`.
 - A contact tab for issuing and revoking tokens, admin searches, and scope profile settings.
 
-[Unreleased]: https://github.com/civico-de/keyring/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/civico-de/keyring/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/civico-de/keyring/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/civico-de/keyring/compare/v0.1.0-alpha.4...v0.1.0
 [0.1.0-alpha.4]: https://github.com/civico-de/keyring/compare/v0.1.0-alpha.3...v0.1.0-alpha.4
 [0.1.0-alpha.3]: https://github.com/civico-de/keyring/compare/v0.1.0-alpha.2...v0.1.0-alpha.3
