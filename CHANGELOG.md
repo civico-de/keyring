@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The handbook links the CiviCRM screens it names, such as **Administer → Keyring → Tokens**, so readers open them in one click (needs Handbook 1.1.0).
+
 ## [0.1.0] - 2026-12-05
 
 ### Changed

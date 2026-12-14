@@ -43,11 +43,11 @@ Then grant the permissions below to the roles that should work with tokens.
 | manage own keyring tokens | Issuing, viewing and revoking one's own tokens |
 | administer keyring tokens | The same for every contact, including assigning individual permissions, plus the lists under **Administer → keyring**, the denial list and editing a token |
 
-Under **Administer → Keyring → Settings**, use **Show API tokens on contact records** to show or hide the **API tokens** tab on individual contacts. It defaults to off in Standalone and on in CMS integrations. In Standalone, both account actions are available independently of this setting.
+Under **[Administer → Keyring → Settings](civicrm:civicrm/admin/setting/keyring?reset=1)**, use **Show API tokens on contact records** to show or hide the **API tokens** tab on individual contacts. It defaults to off in Standalone and on in CMS integrations. In Standalone, both account actions are available independently of this setting.
 
 ## Issuing a token
 
-1. For your own tokens, open **My Account → API tokens**. For another account in Standalone, open **User Accounts**. At the far right of that user’s row, click the **☰ ▾** menu button and choose **API tokens** (key icon). This requires **administer keyring tokens**.
+1. For your own tokens, open **[My Account → API tokens](civicrm:civicrm/my-account/api-tokens)**. For another account in Standalone, open **User Accounts**. At the far right of that user’s row, click the **☰ ▾** menu button and choose **API tokens** (key icon). This requires **administer keyring tokens**.
 
    ![Open actions menu at the right of a user account row, showing the “API tokens” entry](images/user-account-actions.png)
 
@@ -73,7 +73,7 @@ X-Civi-Auth: Bearer kr_…
 
 ## States
 
-The **API tokens** page and the list under **Administer → keyring → Tokens** show the state of each token:
+The **API tokens** page and the list under **[Administer → keyring → Tokens](civicrm:civicrm/admin/keyring/tokens)** show the state of each token:
 
 | State | Meaning |
 |---|---|
@@ -89,6 +89,6 @@ An expiry date applies at the end of the selected day in the site timezone. For 
 
 ## Revoking
 
-Click **Revoke** next to the token on the **API tokens** page and confirm. To revoke several tokens at once, select them under **Administer → keyring → Tokens** and choose **Revoke tokens**.
+Click **Revoke** next to the token on the **API tokens** page and confirm. To revoke several tokens at once, select them under **[Administer → keyring → Tokens](civicrm:civicrm/admin/keyring/tokens)** and choose **Revoke tokens**.
 
 A revoked token stops working with the client's next request. Tokens cannot be deleted: a token is kept as the reference for its denial history. Deleting the contact removes the contact's tokens.

@@ -45,9 +45,9 @@ Geben Sie danach den Rollen, die mit Tokens arbeiten sollen, die Berechtigungen 
 
 ## Ein Token ausstellen
 
-Unter **Administer → Keyring → Settings** können Sie mit **Show API tokens on contact records** den Tab **API tokens** für Personenkontakte ein- oder ausblenden. In Standalone ist der Tab standardmäßig aus, bei CMS-Integrationen ist er an. In Standalone stehen beide Kontoaktionen unabhängig davon zur Verfügung.
+Unter **[Administer → Keyring → Settings](civicrm:civicrm/admin/setting/keyring?reset=1)** können Sie mit **Show API tokens on contact records** den Tab **API tokens** für Personenkontakte ein- oder ausblenden. In Standalone ist der Tab standardmäßig aus, bei CMS-Integrationen ist er an. In Standalone stehen beide Kontoaktionen unabhängig davon zur Verfügung.
 
-1. Für eigene Tokens öffnen Sie **My Account → API tokens**. Für ein anderes Konto öffnen Sie in Standalone **User Accounts**. Klicken Sie ganz rechts in der Zeile des gewünschten Benutzers auf die Menüschaltfläche **☰ ▾**. Wählen Sie **API tokens** (Schlüsselsymbol). Dafür benötigen Sie **administer keyring tokens**.
+1. Für eigene Tokens öffnen Sie **[My Account → API tokens](civicrm:civicrm/my-account/api-tokens)**. Für ein anderes Konto öffnen Sie in Standalone **User Accounts**. Klicken Sie ganz rechts in der Zeile des gewünschten Benutzers auf die Menüschaltfläche **☰ ▾**. Wählen Sie **API tokens** (Schlüsselsymbol). Dafür benötigen Sie **administer keyring tokens**.
 
    ![Geöffnetes Aktionsmenü rechts in der Benutzerzeile mit dem Eintrag „API tokens“](images/user-account-actions.png)
 
@@ -73,7 +73,7 @@ X-Civi-Auth: Bearer kr_…
 
 ## Zustände
 
-Die Seite **API tokens** und die Liste unter **Administer → keyring → Tokens** zeigen den Zustand jedes Tokens:
+Die Seite **API tokens** und die Liste unter **[Administer → keyring → Tokens](civicrm:civicrm/admin/keyring/tokens)** zeigen den Zustand jedes Tokens:
 
 | Zustand | Bedeutung |
 |---|---|
@@ -89,6 +89,6 @@ Ein eingetragenes Ablaufdatum gilt bis zum Ende des gewählten Tages in der Zeit
 
 ## Widerrufen
 
-Klicken Sie auf der Seite **API tokens** des Kontos neben dem Token auf **Revoke** und bestätigen Sie. Um mehrere Tokens auf einmal zu widerrufen, markieren Sie sie unter **Administer → keyring → Tokens** und wählen Sie **Revoke tokens**.
+Klicken Sie auf der Seite **API tokens** des Kontos neben dem Token auf **Revoke** und bestätigen Sie. Um mehrere Tokens auf einmal zu widerrufen, markieren Sie sie unter **[Administer → keyring → Tokens](civicrm:civicrm/admin/keyring/tokens)** und wählen Sie **Revoke tokens**.
 
 Ein widerrufenes Token funktioniert ab der nächsten Anfrage des Programms nicht mehr. Tokens lassen sich nicht löschen: Ein Token bleibt als Bezug für seine Verweigerungen erhalten. Wird der Kontakt gelöscht, verschwinden seine Tokens mit.

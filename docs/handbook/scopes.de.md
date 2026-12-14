@@ -17,7 +17,7 @@ Fehlt eine Berechtigung, kann eine Suche leer bleiben. Führen Sie die einzelnen
 
 Ein Berechtigungsprofil ist eine benannte Liste von CiviCRM-Rechten. Mehrere Tokens können dasselbe Profil verwenden.
 
-1. Öffnen Sie **Administer → Keyring → Permission profiles** und legen Sie ein Profil an oder öffnen Sie ein vorhandenes.
+1. Öffnen Sie **[Administer → Keyring → Permission profiles](civicrm:civicrm/admin/keyring/profiles)** und legen Sie ein Profil an oder öffnen Sie ein vorhandenes.
 2. Geben Sie einen Namen ein und wählen Sie die Berechtigungen für die Integration aus. Die Liste lässt sich nach Namen durchsuchen.
 3. Prüfen Sie vor dem Speichern, wie viele aktive Tokens das Profil verwenden. Ab ihrer nächsten Anfrage verwenden alle zugeordneten Tokens die aktualisierten Rechte. Bei Tokens im Modus „Report only“ gilt das geänderte Profil für das Protokoll.
 
@@ -29,7 +29,7 @@ Zwei Berechtigungen regelt keyring selbst. „authenticate with api key“ gehö
 
 ## Individuelle Rechte und Core-ACLs
 
-Mit **administer keyring tokens** können Sie beim Ausstellen oder Bearbeiten eines Tokens einzelne Berechtigungen auswählen. Bei einem bestehenden Token öffnen Sie **Administer → Keyring → Tokens** und wählen **Edit permissions**. In der Selbstverwaltung mit **manage own keyring tokens** stehen die vorbereiteten Profile zur Wahl.
+Mit **administer keyring tokens** können Sie beim Ausstellen oder Bearbeiten eines Tokens einzelne Berechtigungen auswählen. Bei einem bestehenden Token öffnen Sie **[Administer → Keyring → Tokens](civicrm:civicrm/admin/keyring/tokens)** und wählen **Edit permissions**. In der Selbstverwaltung mit **manage own keyring tokens** stehen die vorbereiteten Profile zur Wahl.
 
 CiviCRM prüft den Datenzugriff für das Konto, dem das Token gehört. Darf dieses Konto anhand einer Kontakt-ACL nur die Kontakte einer bestimmten Gruppe sehen, erweitert die Auswahl von „view all contacts“ im Token diesen Zugriff nicht. Ein Admin kann ein Token für ein anderes Konto ausstellen. Für dessen Anfragen gelten dann die Rechte und ACLs des anderen Kontos. Das gilt auch im Modus **Report only**. Das Keyring-Protokoll zeigt dabei Berechtigungsprüfungen außerhalb des Scopes. Welche einzelnen Kontakte eine Core-ACL aus einem Suchergebnis filtert, steht dort nicht.
 
@@ -44,7 +44,7 @@ CiviCRM prüft den Datenzugriff für das Konto, dem das Token gehört. Darf dies
 
 1. Stellen Sie auf einer Testinstanz ein Token im Modus **Report only** aus. Das Testkonto sollte dieselben Rechte wie das Konto der produktiven Integration haben. Beginnen Sie mit einem kleinen Scope. Das Token läuft spätestens nach 24 Stunden ab. Auch beim Zurückschalten auf **Enforce** gilt diese Frist weiter.
 2. Führen Sie eine einzelne Aktion aus, beispielsweise die Suche nach einem bekannten Kontakt über ein Add-in. Verwenden Sie für Schreibvorgänge Testdatensätze, denn das Token kann Daten tatsächlich ändern.
-3. Öffnen Sie **Administer → Keyring → Denials**. Suchen Sie nach dem Token und dem Anfragepfad der Aktion. Jeder Eintrag nennt eine Berechtigung, die CiviCRM außerhalb des Scopes geprüft hat.
+3. Öffnen Sie **[Administer → Keyring → Denials](civicrm:civicrm/admin/keyring/denials)**. Suchen Sie nach dem Token und dem Anfragepfad der Aktion. Jeder Eintrag nennt eine Berechtigung, die CiviCRM außerhalb des Scopes geprüft hat.
 4. Ergänzen Sie die benötigten Rechte und prüfen Sie das erwartete Ergebnis mit einem **Enforce**-Token. Wiederholen Sie das für jede Aktion der Integration.
 5. Widerrufen Sie das Diagnose-Token nach dem Test. Stellen Sie für den Produktivbetrieb ein **Enforce**-Token mit dem geprüften Scope aus.
 
