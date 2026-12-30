@@ -21,6 +21,7 @@ use PHPUnit\Framework\TestCase;
 final class TokenHeadlessTest extends TestCase implements HeadlessInterface, TransactionalInterface {
 
   private int $contactId;
+  private ?int $previousUserId;
 
   public function setUpHeadless(): \Civi\Test\CiviEnvBuilder {
     return ck_headless()->apply();
@@ -28,6 +29,7 @@ final class TokenHeadlessTest extends TestCase implements HeadlessInterface, Tra
 
   protected function setUp(): void {
     parent::setUp();
+    $this->previousUserId = \CRM_Core_Session::getLoggedInContactID();
     TokenContext::reset();
     DenialRecorder::reset();
     unset($_SERVER['HTTP_X_CIVI_AUTH'], $_SERVER['HTTP_AUTHORIZATION']);
@@ -40,6 +42,7 @@ final class TokenHeadlessTest extends TestCase implements HeadlessInterface, Tra
   }
 
   protected function tearDown(): void {
+    \CRM_Core_Session::singleton()->set('userID', $this->previousUserId);
     TokenContext::reset();
     DenialRecorder::reset();
     \CRM_Utils_Time::resetTime();
@@ -809,6 +812,13 @@ final class TokenHeadlessTest extends TestCase implements HeadlessInterface, Tra
   }
 
   private function grantEverything(): void {
+    // Test administrative access as a signed-in contact distinct from the token owner.
+    $adminId = \Civi\Api4\Contact::create(FALSE)
+      ->addValue('contact_type', 'Individual')
+      ->addValue('first_name', 'Administrator')
+      ->execute()
+      ->single()['id'];
+    \CRM_Core_Session::singleton()->set('userID', $adminId);
     \CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
   }
 
