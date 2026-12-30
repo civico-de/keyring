@@ -26,6 +26,9 @@ final class Implication {
     $implying = is_array($declared['implied_by'] ?? NULL) ? $declared['implied_by'] : [];
     $implying[] = self::SUPER;
     $userId = is_numeric($contactId) ? \CRM_Core_BAO_UFMatch::getUFId((int) $contactId) : NULL;
+    if ($contactId !== NULL && !$userId) {
+      return FALSE;
+    }
     $cms = \CRM_Core_Config::singleton()->userPermissionClass;
     foreach ($implying as $implied) {
       if (is_string($implied) && $cms->check($implied, $userId)) {

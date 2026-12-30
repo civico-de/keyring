@@ -387,4 +387,24 @@ final class AccessHeadlessTest extends TestCase implements HeadlessInterface, Tr
     return $value === NULL ? NULL : (string) $value;
   }
 
+  public function testUnmappedContactDoesNotInheritSessionPermissions(): void {
+    $this->actAs($this->selfId, [Permission\Implication::SUPER, Permissions::ADMINISTER]);
+    self::assertTrue(Permission\Implication::heldBy('access CiviCRM', NULL));
+    self::assertFalse(Permission\Implication::heldBy('access CiviCRM', $this->otherId));
+  }
+
+  public function testReadUsesTheRequestedPrincipal(): void {
+    $this->actAs($this->selfId, [Permissions::ADMINISTER]);
+    $clauses = [];
+    \CRM_Utils_Hook::selectWhereClause('KeyringToken', $clauses, $this->otherId);
+    self::assertContains('= ' . $this->otherId, $clauses['contact_id'] ?? []);
+  }
+
+  public function testScopedPermissionCannotLeakToAnUnmappedContact(): void {
+    $this->actAs($this->selfId, ['access CiviCRM']);
+    TokenContext::activate(1, ScopeService::lookupTable(['access CiviCRM']), TokenContext::MODE_ENFORCE);
+    self::assertTrue(\CRM_Core_Permission::check('access CiviCRM'));
+    self::assertFalse(\CRM_Core_Permission::check('access CiviCRM', $this->otherId));
+  }
+
 }

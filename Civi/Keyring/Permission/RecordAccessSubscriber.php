@@ -40,11 +40,11 @@ final class RecordAccessSubscriber extends AutoSubscriber {
     // Hook fields are ['entity', 'clauses', 'userId', 'conditions'].
     [$entity, $clauses, $userId] = $event->getHookValues();
     $field = is_string($entity) ? RecordOwnership::columns()[$entity] ?? NULL : NULL;
-    if ($field === NULL || \CRM_Core_Permission::check(Permissions::ADMINISTER)) {
+    $contactId = is_numeric($userId) ? (int) $userId : 0;
+    if ($field === NULL || self::canAdminister($contactId)) {
       return;
     }
 
-    $contactId = is_numeric($userId) ? (int) $userId : 0;
     $condition = $field === 'contact_id'
       ? '= ' . $contactId
       : 'IN (SELECT id FROM civicrm_keyring_token WHERE contact_id = ' . $contactId . ')';
@@ -65,7 +65,7 @@ final class RecordAccessSubscriber extends AutoSubscriber {
     // The event names the user whose access is being evaluated; that is the
     // principal to judge, not whoever happens to hold the session.
     $userId = $event->getUserID();
-    if (!isset(RecordOwnership::columns()[$entity]) || \CRM_Core_Permission::check(Permissions::ADMINISTER, $userId)) {
+    if (!isset(RecordOwnership::columns()[$entity]) || self::canAdminister($userId)) {
       return;
     }
 
@@ -76,6 +76,17 @@ final class RecordAccessSubscriber extends AutoSubscriber {
       $event->setAuthorized(FALSE);
       return;
     }
+  }
+
+  private static function canAdminister(int $contactId): bool {
+    // Core asks the session user if the target has no CMS account.
+    if ($contactId <= 0) {
+      return FALSE;
+    }
+    if ($contactId !== (int) \CRM_Core_Session::getLoggedInContactID() && !\CRM_Core_BAO_UFMatch::getUFId($contactId)) {
+      return FALSE;
+    }
+    return \CRM_Core_Permission::check(Permissions::ADMINISTER, $contactId);
   }
 
 }

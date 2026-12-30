@@ -36,6 +36,16 @@ final class ScopeSubscriber extends AutoSubscriber {
     if (!is_string($permission)) {
       return;
     }
+    // A missing CMS id makes core check the session instead of the named contact.
+    if (
+      TokenContext::mode() === TokenContext::MODE_ENFORCE
+      && is_numeric($contactId)
+      && (int) $contactId !== (int) \CRM_Core_Session::getLoggedInContactID()
+      && !\CRM_Core_BAO_UFMatch::getUFId((int) $contactId)
+    ) {
+      $event->__set('granted', FALSE);
+      return;
+    }
     if (TokenContext::allows($permission)) {
       // Core asks the implying permissions next ('all CiviCRM permissions and
       // ACLs' last), and those are out of scope: answer for them here.
